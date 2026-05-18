@@ -1,0 +1,2938 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Warehouse Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F5F4F1;
+    --surface: #FFFFFF;
+    --surface-2: #EEECEA;
+    --border: rgba(0,0,0,0.10);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1A1917;
+    --text-2: #6B6965;
+    --text-3: #9E9B97;
+    --blue: #1A5FA8;
+    --blue-bg: #E6F0FB;
+    --blue-text: #1A5FA8;
+    --amber: #B87316;
+    --amber-bg: #FDF0D5;
+    --amber-text: #7A4D0E;
+    --red: #C13030;
+    --red-bg: #FCEAEA;
+    --red-text: #8B2020;
+    --green: #2E7D45;
+    --green-bg: #E8F5EE;
+    --green-text: #1A5A2E;
+    --purple: #5E40C8;
+    --purple-bg: #EEEBFB;
+    --purple-text: #3D2990;
+    --orange: #C05A10;
+    --orange-bg: #FEF0E6;
+    --orange-border: #F4A96A;
+    --font: 'IBM Plex Sans', sans-serif;
+    --mono: 'IBM Plex Mono', monospace;
+    --radius: 6px;
+    --radius-lg: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  body.dark {
+    --bg: #141413;
+    --surface: #1E1E1C;
+    --surface-2: #2A2A27;
+    --border: rgba(255,255,255,0.08);
+    --border-strong: rgba(255,255,255,0.16);
+    --text: #F0EDE8;
+    --text-2: #A09D98;
+    --text-3: #6B6865;
+    --blue: #4A9EE8;
+    --blue-bg: #1A2E42;
+    --blue-text: #7DC0F5;
+    --amber: #E09A30;
+    --amber-bg: #2E2210;
+    --amber-text: #F0B85A;
+    --red: #E05555;
+    --red-bg: #2E1515;
+    --red-text: #F08080;
+    --green: #4CAF72;
+    --green-bg: #122A1C;
+    --green-text: #7DD9A0;
+    --purple: #9B7EE8;
+    --purple-bg: #1E1535;
+    --purple-text: #C4AEFF;
+    --orange: #E08040;
+    --orange-bg: #2A1A0A;
+    --orange-border: #8A5020;
+    --shadow: 0 1px 3px rgba(0,0,0,0.4), 0 1px 2px rgba(0,0,0,0.3);
+  }
+
+  body.dark tbody tr.main-row:hover td { background: #252523; }
+  body.dark .notes-inner { background: #252523; }
+
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; line-height: 1.5; }
+
+  /* Header */
+  header {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 2rem; height: 56px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 50;
+    box-shadow: var(--shadow);
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .logo-mark { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .logo-mark img { width: 48px; height: 48px; object-fit: contain; mix-blend-mode: multiply; }
+  body.dark .logo-mark img { filter: invert(1); mix-blend-mode: normal; }
+  .header-title { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; }
+  .header-sub { font-size: 12px; color: var(--text-3); font-family: var(--mono); }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .date-chip { font-family: var(--mono); font-size: 11px; color: var(--text-2); background: var(--surface-2); padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); }
+  .sync-chip { display: flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 11px; color: var(--text-3); background: var(--surface-2); padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border); }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; transition: background 0.3s; }
+  .sync-dot.ok { background: var(--green); }
+  .sync-dot.err { background: var(--red); }
+  .sync-dot.syncing { background: var(--amber); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .btn-nav { background: none; border: none; font-family: var(--font); font-size: 13px; color: var(--text-2); cursor: pointer; padding: 6px 10px; border-radius: var(--radius); transition: background 0.12s, color 0.12s; }
+  .btn-nav:hover { background: var(--surface-2); color: var(--text); }
+  .btn-nav.active { color: var(--blue); font-weight: 600; }
+  .btn-primary { height: 36px; padding: 0 16px; background: var(--text); color: white; border: none; border-radius: var(--radius); font-family: var(--font); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; transition: background 0.15s; }
+  .btn-primary:hover { background: #333; }
+  .btn-primary svg { width: 14px; height: 14px; }
+
+  /* Main */
+  main { max-width: 1500px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
+
+  /* Metrics */
+  .metrics-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 1.5rem; }
+  @media (max-width: 900px) { .metrics-grid { grid-template-columns: repeat(3, 1fr); } }
+  .metric-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px 18px; box-shadow: var(--shadow); position: relative; overflow: hidden; }
+  .metric-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+  .metric-card.blue::before  { background: var(--blue); }
+  .metric-card.amber::before { background: var(--amber); }
+  .metric-card.red::before   { background: var(--red); }
+  .metric-card.green::before { background: var(--green); }
+  .metric-card.purple::before{ background: var(--purple); }
+  .metric-label { font-size: 11px; font-weight: 500; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }
+  .metric-val { font-size: 32px; font-weight: 300; font-family: var(--mono); letter-spacing: -0.02em; }
+  .metric-val.blue   { color: var(--blue); }
+  .metric-val.amber  { color: var(--amber); }
+  .metric-val.red    { color: var(--red); }
+  .metric-val.green  { color: var(--green); }
+  .metric-val.purple { color: var(--purple); }
+
+  /* Tabs */
+  .tabs-row { display: flex; gap: 2px; margin-bottom: 1rem; border-bottom: 1px solid var(--border); overflow-x: auto; }
+  .tab-btn { background: none; border: none; border-bottom: 2px solid transparent; padding: 8px 14px; font-family: var(--font); font-size: 13px; font-weight: 400; color: var(--text-2); cursor: pointer; white-space: nowrap; margin-bottom: -1px; transition: color 0.15s; }
+  .tab-btn.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 500; }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+  .tab-count { display: inline-block; background: var(--surface-2); color: var(--text-2); font-size: 11px; font-family: var(--mono); border-radius: 20px; padding: 1px 7px; margin-left: 5px; }
+  .tab-btn.active .tab-count { background: var(--blue-bg); color: var(--blue-text); }
+
+  /* Table */
+  .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; margin-bottom: 1.5rem; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead tr { border-bottom: 1px solid var(--border); background: var(--surface-2); }
+  th { text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-3); white-space: nowrap; }
+  td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; font-size: 13px; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.main-row:hover td { background: #FAFAF8; }
+
+  /* Badges */
+  .badge { display: inline-block; font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 20px; white-space: nowrap; }
+  .badge-open       { background: var(--blue-bg);   color: var(--blue-text); }
+  .badge-inprogress { background: var(--amber-bg);  color: var(--amber-text); }
+  .badge-done       { background: var(--green-bg);  color: var(--green-text); }
+  .badge-pending    { background: var(--surface-2); color: var(--text-2); }
+  .badge-full       { background: var(--red-bg);    color: var(--red-text); }
+  .badge-partial    { background: var(--orange-bg); color: var(--orange); border: 1px solid var(--orange-border); }
+  .badge-am         { background: var(--blue-bg);   color: var(--blue-text); }
+  .badge-pm         { background: var(--purple-bg); color: var(--purple-text); }
+  .badge-night      { background: var(--surface-2); color: var(--text-2); }
+
+  /* Priority flag */
+  .flag-btn { background: none; border: none; cursor: pointer; padding: 2px; font-size: 15px; line-height: 1; color: #D0CCC6; transition: color 0.1s, transform 0.12s; display: block; }
+  .flag-btn:hover { color: var(--red); transform: scale(1.2); }
+  .flag-btn.flagged { color: var(--red); }
+  tr.priority-row td:first-child { border-left: 3px solid var(--red); padding-left: 9px; }
+
+  /* Action buttons */
+  .actions-cell { display: flex; gap: 5px; align-items: center; }
+  .btn-action { height: 28px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-family: var(--font); font-size: 12px; color: var(--text-2); cursor: pointer; white-space: nowrap; transition: all 0.12s; }
+  .btn-action:hover { background: var(--surface-2); color: var(--text); }
+  .btn-advance { border-color: rgba(26,95,168,0.35); color: var(--blue); }
+  .btn-advance:hover { background: var(--blue-bg); border-color: var(--blue); }
+  .btn-delete { border-color: rgba(193,48,48,0.3); color: var(--red-text); }
+  .btn-delete:hover { background: var(--red-bg); border-color: var(--red); }
+
+  /* Toolbar */
+  .toolbar { display: flex; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+  .search-wrap { position: relative; flex: 1; min-width: 200px; max-width: 320px; }
+  .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; height: 14px; color: var(--text-3); pointer-events: none; }
+  .search-wrap input { width: 100%; padding: 0 10px 0 32px; height: 36px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-family: var(--font); font-size: 13px; color: var(--text); }
+  .search-wrap input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,95,168,0.12); }
+  .search-wrap input::placeholder { color: var(--text-3); }
+  select { height: 36px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-family: var(--font); font-size: 13px; color: var(--text); cursor: pointer; }
+  select:focus { outline: none; border-color: var(--blue); }
+
+  /* Empty state */
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--text-3); font-size: 14px; }
+  .empty-icon { font-size: 32px; margin-bottom: 10px; opacity: 0.4; }
+
+  /* Section divider */
+  .section-divider { display: flex; align-items: center; gap: 12px; margin: 0.25rem 0 1rem; }
+  .section-divider-btn { display: flex; align-items: center; gap: 8px; background: none; border: none; cursor: pointer; font-family: var(--font); font-size: 13px; font-weight: 500; color: var(--text-2); padding: 6px 10px; border-radius: var(--radius); transition: background 0.12s, color 0.12s; }
+  .section-divider-btn:hover { background: var(--surface-2); color: var(--text); }
+  .section-divider-btn svg { width: 14px; height: 14px; transition: transform 0.18s; flex-shrink: 0; }
+  .section-divider-btn.open svg { transform: rotate(90deg); }
+  .section-divider-line { flex: 1; height: 1px; background: var(--border); }
+  .complete-count-chip { background: var(--green-bg); color: var(--green-text); font-size: 11px; font-family: var(--mono); border-radius: 20px; padding: 2px 8px; }
+  .completed-section { display: none; }
+  .completed-section.open { display: block; }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 200; padding: 1rem; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: modal-in 0.18s ease; }
+  @keyframes modal-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .modal-header { padding: 18px 20px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-header h2 { font-size: 15px; font-weight: 600; }
+  .modal-close { width: 28px; height: 28px; border: none; background: none; cursor: pointer; border-radius: var(--radius); color: var(--text-3); font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .modal-close:hover { background: var(--surface-2); color: var(--text); }
+  .modal-body { padding: 18px 20px; }
+  .modal-footer { padding: 12px 20px 18px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { margin-bottom: 14px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 500; color: var(--text-2); margin-bottom: 5px; }
+  .form-group input, .form-group select, .form-group textarea { width: 100%; height: 36px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-family: var(--font); font-size: 13px; color: var(--text); }
+  .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,95,168,0.12); }
+  .form-group textarea { height: 72px; resize: vertical; padding: 8px 10px; }
+  .btn-cancel { height: 36px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: none; font-family: var(--font); font-size: 13px; color: var(--text-2); cursor: pointer; }
+  .btn-cancel:hover { background: var(--surface-2); }
+
+  /* PIN modal specific */
+  .pin-input { width: 100%; height: 48px; text-align: center; font-size: 24px; font-family: var(--mono); letter-spacing: 0.3em; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+  .pin-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,95,168,0.12); }
+  .pin-error { color: var(--red); font-size: 12px; margin-top: 6px; display: none; }
+
+  /* Toast */
+  .toast-container { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 300; display: flex; flex-direction: column; gap: 8px; }
+  .toast { background: var(--text); color: white; padding: 10px 16px; border-radius: var(--radius); font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,0.25); animation: toast-in 0.2s ease; max-width: 320px; }
+  @keyframes toast-in { from { transform: translateX(20px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* Calendar */
+  .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .cal-nav { display: flex; align-items: center; gap: 10px; }
+  .cal-nav-btn { width: 32px; height: 32px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); color: var(--text-2); font-size: 16px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.12s; }
+  .cal-nav-btn:hover { background: var(--surface-2); color: var(--text); }
+  .cal-month-label { font-size: 16px; font-weight: 600; min-width: 160px; text-align: center; }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-dow { text-align: center; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text-3); padding: 6px 4px; }
+  .cal-day { min-height: 80px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; cursor: pointer; transition: border-color 0.12s, background 0.12s; position: relative; }
+  .cal-day.other-month { background: var(--surface-2); opacity: 0.5; cursor: default; }
+  .cal-day.other-month:hover { border-color: var(--border); background: var(--surface-2); }
+  .cal-day.clickable { cursor: pointer; }
+  .cal-day.clickable:hover { border-color: var(--blue); background: var(--blue-bg); }
+  .cal-day.today { border-color: var(--blue); }
+  .cal-day-num { font-size: 12px; font-weight: 500; font-family: var(--mono); color: var(--text-2); margin-bottom: 4px; }
+  .cal-day.today .cal-day-num { color: var(--blue); font-weight: 600; }
+  .cal-event { font-size: 11px; padding: 2px 6px; border-radius: 3px; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cal-event.full-day { background: var(--red-bg); color: var(--red-text); }
+  .cal-event.partial { background: var(--orange-bg); color: var(--orange); border: 1px solid var(--orange-border); }
+  .cal-event.event { background: var(--green-bg); color: var(--green-text); border: 1px solid var(--green); }
+  .cal-day.has-events:hover { border-color: var(--blue); background: var(--blue-bg); }
+  .cal-legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
+  .cal-legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+  /* Shift badge inline */
+  .shift-badge { display: inline-block; font-size: 10px; font-weight: 500; padding: 1px 6px; border-radius: 10px; }
+  .shift-am    { background: var(--blue-bg);   color: var(--blue-text); }
+  .shift-pm    { background: var(--purple-bg); color: var(--purple-text); }
+  .shift-night { background: var(--surface-2); color: var(--text-2); }
+
+  /* Todo */
+  .todo-list { display: flex; flex-direction: column; gap: 6px; }
+  .todo-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); transition: opacity 0.2s; }
+  .todo-item.done { opacity: 0.5; }
+  .todo-item.done .todo-text { text-decoration: line-through; color: var(--text-3); }
+  .todo-check { width: 16px; height: 16px; cursor: pointer; accent-color: var(--blue); flex-shrink: 0; margin-top: 2px; }
+  .todo-text { flex: 1; font-size: 13px; }
+  .todo-priority { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 10px; flex-shrink: 0; }
+  .todo-priority.high { background: var(--red-bg); color: var(--red-text); }
+  .todo-priority.med  { background: var(--amber-bg); color: var(--amber-text); }
+  .todo-priority.low  { background: var(--surface-2); color: var(--text-2); }
+  .todo-del { background: none; border: none; cursor: pointer; color: var(--text-3); font-size: 14px; padding: 0 2px; line-height: 1; }
+  .todo-del:hover { color: var(--red); }
+  .todo-add-row { display: flex; gap: 8px; margin-top: 10px; }
+  .todo-input { flex: 1; height: 36px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-family: var(--font); font-size: 13px; color: var(--text); }
+  .todo-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,95,168,0.12); }
+  .todo-input::placeholder { color: var(--text-3); }
+
+  /* Ideas panel */
+  .ideas-panel { display: none; position: fixed; top: 56px; right: 0; bottom: 0; width: 380px; max-width: 100vw; background: var(--surface); border-left: 1px solid var(--border); box-shadow: -4px 0 20px rgba(0,0,0,0.1); z-index: 150; flex-direction: column; }
+  .ideas-panel.open { display: flex; }
+
+  /* Notes */
+  .notes-toggle { background: none; border: 1px solid transparent; cursor: pointer; padding: 3px 8px; font-size: 12px; color: var(--text-3); border-radius: var(--radius); transition: all 0.12s; display: inline-flex; align-items: center; gap: 5px; font-family: var(--font); }
+  .notes-toggle:hover { border-color: var(--border-strong); background: var(--surface-2); color: var(--text-2); }
+  .notes-toggle.has-notes { color: var(--blue); border-color: rgba(26,95,168,0.25); background: var(--blue-bg); }
+  .notes-expand-row td { padding: 0 !important; border-bottom: 1px solid var(--border) !important; }
+  .notes-expand-row.hidden { display: none; }
+  .notes-inner { padding: 10px 14px 12px 14px; background: #F7F6F3; border-top: 1px dashed var(--border-strong); }
+  body.dark .notes-inner { background: #252523; }
+  .notes-textarea { width: 100%; min-height: 60px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius); font-family: var(--font); font-size: 13px; color: var(--text); background: var(--surface); resize: vertical; line-height: 1.5; }
+  .notes-textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,95,168,0.10); }
+  .notes-save-btn { height: 28px; padding: 0 12px; background: var(--text); color: white; border: none; border-radius: var(--radius); font-family: var(--font); font-size: 12px; font-weight: 500; cursor: pointer; margin-top: 6px; }
+
+  .view-page { max-width: 1500px; margin: 0 auto; padding: 1.5rem 2rem 3rem; }
+
+  @media (max-width: 700px) {
+    /* Header */
+    header { padding: 0 0.75rem; height: auto; flex-wrap: wrap; gap: 0; }
+    .header-left { padding: 10px 0 6px; }
+    .header-title { font-size: 13px; }
+    .header-sub { font-size: 11px; }
+    .logo-mark, .logo-mark img { width: 32px; height: 32px; }
+    .header-right { width: 100%; overflow-x: auto; padding: 0 0 8px; gap: 4px; border-top: 1px solid var(--border); justify-content: flex-start; }
+    .date-chip, .sync-chip { display: none; }
+    .btn-nav { font-size: 12px; padding: 6px 8px; white-space: nowrap; }
+
+    /* Views */
+    main { padding: 0.75rem 0.75rem 4rem !important; }
+    .view-page { padding: 0.75rem 0.75rem 4rem !important; }
+
+    /* Dashboard grid: single column on mobile */
+    #view-main > div[style*="grid-template-columns:1fr 1fr"] {
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    #view-main > div[style*="grid-template-columns:1fr 1fr 1fr"] {
+      display: flex !important;
+      flex-direction: column !important;
+    }
+
+    /* Tables: allow scroll */
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    th, td { font-size: 12px; padding: 8px 10px; }
+
+    /* Toolbars */
+    .toolbar { flex-direction: column; align-items: stretch; }
+    .search-wrap { max-width: 100% !important; }
+    .search-wrap input { max-width: 100%; }
+
+    /* Forms */
+    .form-row { grid-template-columns: 1fr; }
+    .modal { max-width: 100% !important; margin: 0.5rem; width: calc(100vw - 1rem) !important; }
+    .modal-overlay { align-items: flex-end; padding: 0; }
+    .modal { border-radius: 12px 12px 0 0; max-height: 92vh; }
+    .form-group input, .form-group select, .form-group textarea { font-size: 16px; } /* prevent iOS zoom */
+
+    /* Tabs */
+    .tabs-row { gap: 0; }
+    .tab-btn { font-size: 12px; padding: 8px 10px; }
+
+    /* Calendar */
+    .cal-grid { gap: 2px; }
+    .cal-day { min-height: 52px; padding: 4px 4px; }
+    .cal-day-num { font-size: 11px; }
+    .cal-event { font-size: 10px; padding: 1px 4px; }
+    .cal-header { flex-direction: column; gap: 8px; align-items: flex-start; }
+    .cal-month-label { font-size: 14px; min-width: auto; }
+
+    /* Todo */
+    .todo-add-row { flex-wrap: wrap; }
+    .todo-add-row input[type="date"] { flex: 1; min-width: 120px; }
+    .todo-input { min-width: 0; }
+
+    /* Buttons */
+    .btn-primary { font-size: 12px; padding: 0 12px; }
+    .actions-cell { flex-wrap: wrap; gap: 4px; }
+    .btn-action { font-size: 11px; padding: 0 8px; height: 26px; }
+
+    /* Ideas panel */
+    .ideas-panel { width: 100vw !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo-mark">
+      <img src="data:image/png;base64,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FcXLuLCuLl3AQy8lqWkPcvE55VVeZzblws2wFpjFluXCzbCwri5dwIyyGXktRYVxcu5x3LxOeVVXmBcCK3LhZthblws2wEYLLCuLl3FhXFy7gIZeS1LSHuXic8qqvM5ty4WbYC0xiy3LhZthYVxcu4EZZDLyWosK4uXc47l4nPKqrzAuBFblws2wty4WbYCMFlhXFy7iwri5dwEMvJalpD3LxOeVVXmc25cLNsBaYxZblws2wsK4uXcCMshl5LUWFcXLucdy8TnlVV5gXAity4WbYW5cLNsBGCywri5dxYVxcu4CGXktS0h7l4nPKqrzObcuFm2AtMYsty4WbYWFcXLuBGWQy8lqLCuLl3OO5eJzyqq8wLgRW5cLNsLcuFm2AjBZYVxcu4sK4uXcCMFlhXFy7gC0AARRO7noRlkTu56EYA2TGNkARRO7noWkUTu56ARgADZAAEUTu56EZZE7uehGANkxjZAEUTu56FpFE7uegEYAA2QABFE7uehGWRO7noRgDZMY2QBFE7uehaRRO7noBGAANkAARRO7noRlkTu56EYA2TGNkARRO7noWkUTu56ARgADZAAEUTu56EZZE7uehGANkxjZAEUTu56FpFE7uegEYAA2QABFE7uehGWRO7noRgDZMY2QBFE7uehaRRO7noBGAANkAARRO7noRlkTu56EYA2TGNkARRO7noWkUTu56ARgADZAAEUTu56EZZE7uehGANkxjZAEUTu56FpFE7uegEYAA2QABFE7uehGWRO7noRgDZMY2QBFE7uehaRRO7noBGAANkAARRO7noRlkTu56EYA2TGNkARRO7noWkUTu56ARgADZAAAAAYwAAshl5LUtIoZeS1LQBjGyYwAshl5LUjLIZeS1AtAAGMAALIZeS1LSKGXktS0AYxsmMALIZeS1IyyGXktQLQABjAACyGXktS0ihl5LUtAGMbJjACyGXktSMshl5LUC0AAYwAAshl5LUtIoZeS1LQBjGyYwAshl5LUjLIZeS1AtAAGMAALIZeS1LSKGXktS0AYxsmMALIZeS1IyyGXktQLQABjAACyGXktS0ihl5LUtAGMbJjACyGXktSMshl5LUC0AAYwAAshl5LUtIoZeS1LQBjGyYwAshl5LUjLIZeS1AtAAGMAALIZeS1LSKGXktS0AYxsmMALIZeS1IyyGXktQLQABjAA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" alt="Forklift logo">
+    </div>
+    <div>
+      <div class="header-title">Warehouse Dashboard</div>
+      <div class="header-sub">6850 All-Tex Houston</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="date-chip" id="date-chip"></div>
+    <div class="sync-chip" id="sync-chip" title="Database sync status">
+      <span class="sync-dot" id="sync-dot"></span>
+      <span id="sync-label">Connecting…</span>
+    </div>
+    <button class="btn-nav" id="btn-refresh" onclick="manualRefresh()" title="Refresh data">↻</button>
+    <button class="btn-nav" id="btn-darkmode" onclick="toggleDark()" title="Toggle dark mode">☀</button>
+    <button class="btn-nav" id="btn-ideas" onclick="toggleIdeas()" title="Team ideas">💡</button>
+    <button class="btn-nav" id="nav-main" onclick="showView('main')">Dashboard</button>
+    <button class="btn-nav" id="nav-orders" onclick="showView('orders')">Orders</button>
+    <button class="btn-nav" id="nav-fab" onclick="showView('fab')">Fab</button>
+    <button class="btn-nav" id="nav-routes" onclick="showView('routes')">Routes</button>
+    <button class="btn-nav" id="nav-calendar" onclick="showView('calendar')">Team Calendar</button>
+    <button class="btn-nav" id="nav-todo" onclick="showView('todo')">To-do List</button>
+  </div>
+</header>
+
+<!-- ── MAIN DASHBOARD VIEW ── -->
+<main id="view-main" style="max-width:1500px; margin:0 auto; padding:1.5rem 2rem 3rem;">
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.25rem;">
+
+    <!-- Orders -->
+    <div class="table-card" style="padding:0; overflow:hidden;">
+      <div style="padding:12px 16px 10px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+        <span style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.07em; color:var(--text-3);">Orders</span>
+        <button class="btn-nav" style="font-size:12px; padding:3px 8px;" onclick="showView('orders')">View all →</button>
+      </div>
+      <div id="dash-orders" style="padding:4px 0;"></div>
+    </div>
+
+    <!-- Fab work due this week -->
+    <div class="table-card" style="padding:0; overflow:hidden;">
+      <div style="padding:12px 16px 10px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+        <span style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.07em; color:var(--text-3);">Fab — due this week</span>
+        <button class="btn-nav" style="font-size:12px; padding:3px 8px;" onclick="showView('fab')">View all →</button>
+      </div>
+      <div id="dash-fab" style="padding:4px 0;"></div>
+    </div>
+
+  </div>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.25rem;">
+
+    <!-- Team time off & events this week -->
+    <div class="table-card" style="padding:0; overflow:hidden;">
+      <div style="padding:12px 16px 10px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+        <span style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.07em; color:var(--text-3);">Time off & events</span>
+        <button class="btn-nav" style="font-size:12px; padding:3px 8px;" onclick="showView('calendar')">View all →</button>
+      </div>
+      <div id="dash-calendar" style="padding:4px 0;"></div>
+    </div>
+
+    <!-- To-dos -->
+    <div class="table-card" style="padding:0; overflow:hidden;">
+      <div style="padding:12px 16px 10px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+        <span style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.07em; color:var(--text-3);">To-dos</span>
+        <button class="btn-nav" style="font-size:12px; padding:3px 8px;" onclick="showView('todo')">View all →</button>
+      </div>
+      <div id="dash-todos" style="padding:4px 0;"></div>
+    </div>
+
+
+
+  </div>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem;">
+
+    <!-- Routes -->
+    <div class="table-card" style="padding:0; overflow:hidden;">
+      <div style="padding:12px 16px 10px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+        <span style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.07em; color:var(--text-3);">Routes</span>
+        <button class="btn-nav" style="font-size:12px; padding:3px 8px;" onclick="showView('routes')">View all →</button>
+      </div>
+      <div id="dash-routes" style="padding:4px 0;"></div>
+    </div>
+
+    <!-- Couriers -->
+    <div class="table-card" style="padding:0; overflow:hidden;">
+      <div style="padding:12px 16px 10px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+        <span style="font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.07em; color:var(--text-3);">Couriers</span>
+        <button class="btn-nav" style="font-size:12px; padding:3px 8px;" onclick="showView('routes')">View all →</button>
+      </div>
+      <div id="dash-couriers" style="padding:4px 0;"></div>
+    </div>
+
+  </div>
+
+</main>
+
+<!-- ── ORDERS VIEW ── -->
+<div id="view-orders" class="view-page" style="display:none;">
+
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+    <div class="search-wrap" style="max-width:320px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="ord-search" placeholder="Search ticket, customer, writer…" oninput="renderOrders()">
+    </div>
+    <button class="btn-primary" onclick="openOrderModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add order
+    </button>
+  </div>
+
+  <div class="table-card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th style="width:36px;"></th>
+          <th>Category</th>
+          <th>Date</th>
+          <th>Ticket(s)</th>
+          <th>Customer</th>
+          <th>Writer</th>
+          <th>Notes</th>
+          <th>Actions</th>
+        </tr></thead>
+        <tbody id="ord-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── FAB VIEW ── -->
+<div id="view-fab" class="view-page" style="display:none;">
+
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+    <div class="search-wrap" style="max-width:320px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="fab2-search" placeholder="Search order, customer, writer…" oninput="renderFab2()">
+    </div>
+    <button class="btn-primary" onclick="openFab2Modal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add fab work
+    </button>
+  </div>
+
+  <div class="table-card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th style="width:36px;"></th>
+          <th>Ticket(s)</th>
+          <th>Customer</th>
+          <th>Writer</th>
+          <th>Need By</th>
+          <th>Fab Work Needed</th>
+          <th>Actions</th>
+        </tr></thead>
+        <tbody id="fab2-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── ROUTES VIEW ── -->
+<div id="view-routes" class="view-page" style="display:none;">
+
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem;">
+    <div class="search-wrap" style="max-width:320px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="route-search" placeholder="Search route, driver…" oninput="renderRoutes()">
+    </div>
+    <button class="btn-primary" onclick="openRouteModal()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add route
+    </button>
+  </div>
+
+  <div class="table-card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Route Date</th>
+          <th>Driver</th>
+          <th style="text-align:center;">Tickets</th>
+          <th style="text-align:center;">Stops</th>
+          <th style="width:60px; text-align:center;">In</th>
+          <th>Notes</th>
+          <th>Added</th>
+          <th>Actions</th>
+        </tr></thead>
+        <tbody id="route-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Couriers section -->
+  <div style="display:flex; align-items:center; justify-content:space-between; margin-top:2rem; margin-bottom:1rem;">
+    <div style="display:flex; align-items:center; gap:12px; flex:1;">
+      <span style="font-size:13px; font-weight:600; color:var(--text-2); text-transform:uppercase; letter-spacing:0.07em; white-space:nowrap;">Couriers</span>
+      <div style="flex:1; height:1px; background:var(--border);"></div>
+    </div>
+    <button class="btn-primary" onclick="openCourierModal()" style="margin-left:1rem;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Add courier
+    </button>
+  </div>
+
+  <div class="table-card">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Date</th>
+          <th>Courier Company</th>
+          <th style="text-align:center;">Tickets</th>
+          <th style="text-align:center;">Stops</th>
+          <th>Notes</th>
+          <th>Added</th>
+          <th>Actions</th>
+        </tr></thead>
+        <tbody id="courier-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── CALENDAR VIEW ── -->
+<div id="view-calendar" class="view-page" style="display:none;">
+  <div class="cal-header">
+    <div class="cal-nav">
+      <button class="cal-nav-btn" onclick="calNav(-1)">&#8592;</button>
+      <div class="cal-month-label" id="cal-month-label"></div>
+      <button class="cal-nav-btn" onclick="calNav(1)">&#8594;</button>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <button class="btn-nav" onclick="calGoToday()">Today</button>
+      <button class="btn-primary" onclick="openTimeOffModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add time off
+      </button>
+      <button class="btn-primary" onclick="openEventModal()" style="background:var(--green);">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Add event
+      </button>
+    </div>
+  </div>
+  <div class="table-card" style="padding:1.25rem;">
+    <div class="cal-grid" id="cal-grid-header"></div>
+    <div style="height:8px;"></div>
+    <div class="cal-grid" id="cal-grid"></div>
+    <div class="cal-legend">
+      <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--red-bg); border:1px solid var(--red-text);"></div> Full day out</div>
+      <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--orange-bg); border:1px solid var(--orange-border);"></div> Partial day</div>
+      <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--green-bg); border:1px solid var(--green-text);"></div> Event</div>
+    </div>
+  </div>
+
+  <!-- Upcoming time off list -->
+  <div style="margin-top:1.5rem;">
+    <div style="font-size:13px; font-weight:600; color:var(--text-2); text-transform:uppercase; letter-spacing:0.07em; margin-bottom:10px;">Upcoming Events</div>
+    <div id="upcoming-list"></div>
+  </div>
+</div>
+
+<!-- ── TODO VIEW ── -->
+<div id="view-todo" class="view-page" style="display:none;">
+  <div style="margin-bottom:1rem;">
+    <div style="font-size:18px; font-weight:600;">To-do List</div>
+    <div style="font-size:12px; color:var(--text-3); margin-top:2px;">Tasks carry over until checked off</div>
+  </div>
+  <div class="table-card" style="padding:1rem; margin-bottom:1rem;">
+    <div class="todo-add-row" style="margin-top:0;">
+      <input type="text" id="todo-input" class="todo-input" placeholder="Add a task…">
+      <input type="date" id="todo-due" style="height:36px; padding:0 8px; border:1px solid var(--border-strong); border-radius:var(--radius); background:var(--surface); font-family:var(--font); font-size:13px; color:var(--text);">
+      <button class="btn-primary" onclick="addTodo()">Add</button>
+    </div>
+    <textarea id="todo-add-notes" placeholder="Notes (optional)…" style="width:100%;min-height:52px;padding:6px 8px;margin-top:8px;border:1px solid var(--border-strong);border-radius:var(--radius);font-family:var(--font);font-size:13px;color:var(--text);background:var(--surface);resize:vertical;line-height:1.5;"></textarea>
+  </div>
+  <div class="table-card" style="padding:1rem;">
+    <div id="todo-list"></div>
+  </div>
+  <div class="section-divider" style="margin-top:1.5rem;">
+    <button class="section-divider-btn" id="done-toggle" onclick="toggleDoneSection()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+      Completed
+      <span class="complete-count-chip" id="done-count">0</span>
+    </button>
+    <div class="section-divider-line"></div>
+    <button onclick="clearDoneTodos()" class="btn-clear-all" style="height:28px;padding:0 12px;border:1px solid rgba(193,48,48,0.35);border-radius:var(--radius);background:none;font-family:var(--font);font-size:12px;color:var(--red-text);cursor:pointer;white-space:nowrap;">Clear all</button>
+  </div>
+  <div class="completed-section" id="done-section">
+    <div class="table-card" style="padding:1rem;">
+      <div class="todo-list" id="done-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODALS ── -->
+
+<!-- Fab Work modal -->
+<div class="modal-overlay" id="modal-fab2">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="fab2-modal-title">Add Fab Work</h2>
+      <button class="modal-close" onclick="closeModal('modal-fab2')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Customer</label>
+          <input type="text" id="fab2-customer" placeholder="Customer name">
+        </div>
+        <div class="form-group">
+          <label>Writer</label>
+          <input type="text" id="fab2-writer" placeholder="Who wrote the order">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Ticket Number(s) <span style="font-weight:400;color:var(--text-3);">— separate with ;</span></label>
+          <input type="text" id="fab2-order" placeholder="e.g. 685-S123456789 ; 685-S987654321">
+        </div>
+        <div class="form-group">
+          <label>Need By</label>
+          <input type="date" id="fab2-needby">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Fab Work Needed</label>
+        <textarea id="fab2-notes" placeholder="Describe the fab work required…" style="height:100px;"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-fab2')">Cancel</button>
+      <button class="btn-primary" onclick="saveFab2()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Courier modal -->
+<div class="modal-overlay" id="modal-courier">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="courier-modal-title">Add Courier</h2>
+      <button class="modal-close" onclick="closeModal('modal-courier')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="courier-date">
+        </div>
+        <div class="form-group">
+          <label>Courier Company</label>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:4px;">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:400; font-size:13px;">
+              <input type="radio" name="courier-company-opt" value="Victory" id="cc-victory" style="accent-color:var(--blue); width:15px; height:15px;" onchange="document.getElementById('courier-company-other').style.display='none'">
+              Victory
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:400; font-size:13px;">
+              <input type="radio" name="courier-company-opt" value="Curri" id="cc-curri" style="accent-color:var(--blue); width:15px; height:15px;" onchange="document.getElementById('courier-company-other').style.display='none'">
+              Curri
+            </label>
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:400; font-size:13px;">
+              <input type="radio" name="courier-company-opt" value="other" id="cc-other" style="accent-color:var(--blue); width:15px; height:15px;" onchange="toggleCourierOther()">
+              Other:
+              <input type="text" id="courier-company-other" placeholder="Company name" style="flex:1; height:30px; padding:0 8px; border:1px solid var(--border-strong); border-radius:var(--radius); font-family:var(--font); font-size:13px; color:var(--text); background:var(--surface); display:none;">
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label># of Tickets</label>
+          <input type="number" id="courier-ticket-count" min="0" value="0" style="height:36px;">
+        </div>
+        <div class="form-group">
+          <label># of Stops</label>
+          <input type="number" id="courier-stop-count" min="0" value="1" style="height:36px;">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="courier-notes" placeholder="Any details…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-courier')">Cancel</button>
+      <button class="btn-primary" onclick="saveCourier()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Route modal -->
+<div class="modal-overlay" id="modal-route">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="route-modal-title">Add Route</h2>
+      <button class="modal-close" onclick="closeModal('modal-route')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Route Date</label>
+          <input type="date" id="route-date">
+        </div>
+        <div class="form-group">
+          <label>Driver</label>
+          <input type="text" id="route-driver" placeholder="Driver name">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label># of Tickets</label>
+          <input type="number" id="route-ticket-count" min="0" value="0" style="height:36px;">
+        </div>
+        <div class="form-group">
+          <label># of Stops</label>
+          <input type="number" id="route-stop-count" min="0" value="1" style="height:36px;">
+        </div>
+      </div>
+      <div class="form-group" style="display:flex; align-items:center; gap:10px; padding:8px 0;">
+        <input type="checkbox" id="route-in" style="width:18px; height:18px; cursor:pointer; accent-color:var(--blue); flex-shrink:0;">
+        <label for="route-in" style="font-size:13px; color:var(--text); cursor:pointer; margin:0;">In</label>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="route-notes" placeholder="Any details about this route…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-route')">Cancel</button>
+      <button class="btn-primary" onclick="saveRoute()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Order modal -->
+<div class="modal-overlay" id="modal-order">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="ord-modal-title">Add Order</h2>
+      <button class="modal-close" onclick="closeModal('modal-order')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category</label>
+          <select id="ord-category">
+            <option value="Same Day">Same Day</option>
+            <option value="Double Check">Double Check</option>
+            <option value="Large Order">Large Order</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Date</label>
+          <input type="date" id="ord-date">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Ticket Number(s) <span style="font-weight:400;color:var(--text-3);">— separate multiple with ;</span></label>
+        <input type="text" id="ord-tickets" placeholder="e.g. 685-S123456789 ; 685-S987654321">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Customer</label>
+          <input type="text" id="ord-customer" placeholder="Customer name">
+        </div>
+        <div class="form-group">
+          <label>Writer</label>
+          <input type="text" id="ord-writer" placeholder="Who wrote the order">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="ord-notes" placeholder="Any important details…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-order')">Cancel</button>
+      <button class="btn-primary" onclick="saveOrder()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Priority modal -->
+<div class="modal-overlay" id="modal-priority">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="pri-modal-title">Add Priority Ticket</h2>
+      <button class="modal-close" onclick="closeModal('modal-priority')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Ticket ID</label>
+          <input type="text" id="pri-id" placeholder="e.g. TKT-1042">
+        </div>
+        <div class="form-group">
+          <label>Flagged By</label>
+          <input type="text" id="pri-flagged" placeholder="Supervisor name">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea id="pri-desc" placeholder="What needs attention…"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="pri-status">
+          <option value="Open">Open</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Done">Done</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-priority')">Cancel</button>
+      <button class="btn-primary" onclick="savePriority()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Fab modal -->
+<div class="modal-overlay" id="modal-fab">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="fab-modal-title">Add Fab Task</h2>
+      <button class="modal-close" onclick="closeModal('modal-fab')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Task Name</label>
+        <input type="text" id="fab-name" placeholder="e.g. Assemble shelf brackets">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Linked Ticket (optional)</label>
+          <input type="text" id="fab-ticket" placeholder="e.g. TKT-1080">
+        </div>
+        <div class="form-group">
+          <label>Assigned To</label>
+          <input type="text" id="fab-assigned" placeholder="Teammate name">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="fab-status">
+          <option value="Open">Open</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Done">Done</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="fab-notes" placeholder="Any additional details…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-fab')">Cancel</button>
+      <button class="btn-primary" onclick="saveFab()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Return modal -->
+<div class="modal-overlay" id="modal-return">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Add Return</h2>
+      <button class="modal-close" onclick="closeModal('modal-return')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Item Name</label>
+          <input type="text" id="ret-item" placeholder="e.g. Widget A">
+        </div>
+        <div class="form-group">
+          <label>Qty</label>
+          <input type="number" id="ret-qty" min="1" value="1">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Condition</label>
+          <select id="ret-condition">
+            <option>Good</option>
+            <option>Damaged</option>
+            <option>Needs Inspection</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Action Needed</label>
+          <select id="ret-action">
+            <option>Restock</option>
+            <option>Discard</option>
+            <option>Return to Vendor</option>
+            <option>Pending Decision</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="ret-notes" placeholder="Any details…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-return')">Cancel</button>
+      <button class="btn-primary" onclick="saveReturn()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Low Stock modal -->
+<div class="modal-overlay" id="modal-lowstock">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Flag Low Stock Item</h2>
+      <button class="modal-close" onclick="closeModal('modal-lowstock')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-row">
+        <div class="form-group">
+          <label>Item Name</label>
+          <input type="text" id="ls-item" placeholder="e.g. Box tape rolls">
+        </div>
+        <div class="form-group">
+          <label>Current Qty</label>
+          <input type="number" id="ls-qty" min="0" value="0">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Flagged By</label>
+        <input type="text" id="ls-flagged" placeholder="Your name">
+      </div>
+      <div class="form-group">
+        <label>Notes</label>
+        <textarea id="ls-notes" placeholder="Any context…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-lowstock')">Cancel</button>
+      <button class="btn-primary" onclick="saveLowStock()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Time Off modal -->
+<div class="modal-overlay" id="modal-timeoff">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="timeoff-modal-title">Add Time Off</h2>
+      <button class="modal-close" onclick="closeModal('modal-timeoff')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Teammate Name</label>
+        <input type="text" id="to-name" placeholder="Full name">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Start Date</label>
+          <input type="date" id="to-start" onchange="document.getElementById('to-end').value=this.value">
+        </div>
+        <div class="form-group">
+          <label>End Date</label>
+          <input type="date" id="to-end">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Full day or partial?</label>
+        <select id="to-type">
+          <option value="full">Full day(s)</option>
+          <option value="partial">Partial day</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Notes (optional)</label>
+        <textarea id="to-notes" placeholder="e.g. vacation, doctor appointment, family event…"></textarea>
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-timeoff')">Cancel</button>
+      <button class="btn-primary" onclick="saveTimeOff()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Event modal -->
+<div class="modal-overlay" id="modal-event">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="event-modal-title">Add Event</h2>
+      <button class="modal-close" onclick="closeModal('modal-event')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Event Name</label>
+        <input type="text" id="ev-name" placeholder="e.g. Inventory audit, Team meeting">
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Start Date</label>
+          <input type="date" id="ev-start" onchange="document.getElementById('ev-end').value=this.value">
+        </div>
+        <div class="form-group">
+          <label>End Date</label>
+          <input type="date" id="ev-end">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Notes (optional)</label>
+        <textarea id="ev-notes" placeholder="Any details about this event…"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-event')">Cancel</button>
+      <button class="btn-primary" onclick="saveEvent()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Day detail modal -->
+<div class="modal-overlay" id="modal-day-detail">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-header">
+      <h2 id="day-detail-title">Time off</h2>
+      <button class="modal-close" onclick="closeModal('modal-day-detail')">✕</button>
+    </div>
+    <div class="modal-body" id="day-detail-body"></div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-day-detail')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN confirm modal (for delete) -->
+<div class="modal-overlay" id="modal-pin-confirm">
+  <div class="modal" style="max-width:360px;">
+    <div class="modal-header">
+      <h2>Supervisor PIN required</h2>
+      <button class="modal-close" onclick="closeModal('modal-pin-confirm')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px; color:var(--text-2); margin-bottom:14px;">Enter your PIN to remove this entry.</p>
+      <input type="password" id="confirm-pin" class="pin-input" maxlength="6" placeholder="••••">
+      <div class="pin-error" id="confirm-pin-error">Incorrect PIN. Please try again.</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-pin-confirm')">Cancel</button>
+      <button class="btn-primary" onclick="confirmPinAction()">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ideas panel -->
+<div class="ideas-panel" id="ideas-panel">
+  <div style="padding:16px 18px 12px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between;">
+    <div>
+      <div style="font-size:15px; font-weight:600;">💡 Team ideas</div>
+      <div style="font-size:12px; color:var(--text-3); margin-top:2px;">Suggestions for improving the team</div>
+    </div>
+    <button onclick="toggleIdeas()" style="background:none; border:none; cursor:pointer; font-size:18px; color:var(--text-3); padding:4px; border-radius:var(--radius);">✕</button>
+  </div>
+  <div style="padding:14px 18px; border-bottom:1px solid var(--border);">
+    <textarea id="idea-input" placeholder="Share your idea or suggestion…" style="width:100%; height:80px; padding:8px 10px; border:1px solid var(--border-strong); border-radius:var(--radius); font-family:var(--font); font-size:13px; color:var(--text); background:var(--surface); resize:none; line-height:1.5;"></textarea>
+    <div style="display:flex; gap:8px; margin-top:8px; align-items:center;">
+      <input type="text" id="idea-author" placeholder="Your name (optional)" style="flex:1; height:34px; padding:0 10px; border:1px solid var(--border-strong); border-radius:var(--radius); font-family:var(--font); font-size:13px; color:var(--text); background:var(--surface);">
+      <button onclick="submitIdea()" style="height:34px; padding:0 14px; background:var(--text); color:white; border:none; border-radius:var(--radius); font-family:var(--font); font-size:13px; font-weight:500; cursor:pointer;">Add idea</button>
+    </div>
+  </div>
+  <div id="ideas-list" style="flex:1; overflow-y:auto; padding:12px 18px; display:flex; flex-direction:column; gap:10px;"></div>
+</div>
+<div id="ideas-overlay" onclick="toggleIdeas()" style="display:none; position:fixed; inset:0; z-index:149; background:rgba(0,0,0,0.15);"></div>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ── Storage keys ──
+const KEY = {
+  priorities: 'wh_priorities',
+  fab: 'wh_fab',
+  returns: 'wh_returns',
+  lowstock: 'wh_lowstock',
+  routes: 'wh_routes',
+  couriers: 'wh_couriers',
+  orders: 'wh_orders',
+  fab2: 'wh_fab2',
+  timeoff: 'wh_timeoff',
+  events: 'wh_events',
+  todos: 'wh_todos',
+  ideas: 'wh_ideas',
+  ideas_voted: 'wh_ideas_voted',
+  dark: 'wh_dark',
+};
+
+// Supervisor PIN (change here to customize)
+const SUPERVISOR_PIN = '1234';
+
+// ── Data helpers ──
+// ── Supabase ──
+const SUPABASE_URL = 'https://xcervkfpefsctkfhqqck.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_SybeejI04r0HhfNcn1PpAA_14M7PD5n';
+
+const TABLE_MAP = {
+  wh_orders:     { table:'orders',     from: r=>({id:r.id,category:r.category,date:r.date,tickets:r.tickets,customer:r.customer,writer:r.writer,starred:r.starred,notes:r.notes,addedAt:r.added_at}),                          to: d=>({id:d.id,category:d.category,date:d.date||'',tickets:d.tickets||'',customer:d.customer,writer:d.writer||'',starred:!!d.starred,notes:d.notes||'',added_at:d.addedAt}) },
+  wh_fab2:       { table:'fab2',       from: r=>({id:r.id,customer:r.customer,writer:r.writer,tickets:r.tickets,needBy:r.need_by,notes:r.notes,starred:r.starred,addedAt:r.added_at}),                                          to: d=>({id:d.id,customer:d.customer,writer:d.writer||'',tickets:d.tickets||'',need_by:d.needBy||'',notes:d.notes||'',starred:!!d.starred,added_at:d.addedAt}) },
+  wh_routes:     { table:'routes',     from: r=>({id:r.id,routeDate:r.route_date,driver:r.driver,ticketCount:r.ticket_count,stopCount:r.stop_count,truckIn:r.truck_in,notes:r.notes,addedAt:r.added_at}),                      to: d=>({id:d.id,route_date:d.routeDate||'',driver:d.driver,ticket_count:d.ticketCount||0,stop_count:d.stopCount||0,truck_in:!!d.truckIn,notes:d.notes||'',added_at:d.addedAt}) },
+  wh_couriers:   { table:'couriers',   from: r=>({id:r.id,date:r.date,company:r.company,ticketCount:r.ticket_count,stopCount:r.stop_count,notes:r.notes,addedAt:r.added_at}),                                                   to: d=>({id:d.id,date:d.date||'',company:d.company,ticket_count:d.ticketCount||0,stop_count:d.stopCount||0,notes:d.notes||'',added_at:d.addedAt}) },
+  wh_todos:      { table:'todos',      from: r=>({id:r.id,text:r.text,due:r.due,notes:r.notes,starred:r.starred,done:r.done,createdAt:r.created_at_ts}),                                                                        to: d=>({id:d.id,text:d.text,due:d.due||'',notes:d.notes||'',starred:!!d.starred,done:!!d.done,created_at_ts:d.createdAt}) },
+  wh_timeoff:    { table:'timeoff',    from: r=>({id:r.id,name:r.name,startDate:r.start_date,endDate:r.end_date,type:r.type,notes:r.notes}),                                                                                    to: d=>({id:d.id,name:d.name,start_date:d.startDate,end_date:d.endDate,type:d.type||'full',notes:d.notes||''}) },
+  wh_events:     { table:'events',     from: r=>({id:r.id,name:r.name,startDate:r.start_date,endDate:r.end_date,notes:r.notes}),                                                                                               to: d=>({id:d.id,name:d.name,start_date:d.startDate,end_date:d.endDate,notes:d.notes||''}) },
+  wh_priorities: { table:'priorities', from: r=>({id:r.id,ticketId:r.ticket_id,desc:r.description,flaggedBy:r.flagged_by,status:r.status,notes:r.notes,flaggedAt:r.flagged_at}),                                               to: d=>({id:d.id,ticket_id:d.ticketId,description:d.desc,flagged_by:d.flaggedBy||'',status:d.status||'Open',notes:d.notes||'',flagged_at:d.flaggedAt}) },
+  wh_returns:    { table:'returns',    from: r=>({id:r.id,item:r.item,qty:r.qty,condition:r.condition,action:r.action,notes:r.notes}),                                                                                         to: d=>({id:d.id,item:d.item,qty:d.qty||1,condition:d.condition||'Good',action:d.action||'Restock',notes:d.notes||''}) },
+  wh_lowstock:   { table:'lowstock',   from: r=>({id:r.id,item:r.item,qty:r.qty,flaggedBy:r.flagged_by,flaggedAt:r.flagged_at,notes:r.notes}),                                                                                 to: d=>({id:d.id,item:d.item,qty:d.qty||0,flagged_by:d.flaggedBy||'',flagged_at:d.flaggedAt,notes:d.notes||''}) },
+  wh_ideas:      { table:'ideas',      from: r=>({id:r.id,text:r.text,author:r.author,date:r.date,votes:r.votes}),                                                                                                             to: d=>({id:d.id,text:d.text,author:d.author||'Anonymous',date:d.date,votes:d.votes||0}) },
+};
+
+const _cache = {};
+
+async function sbFetch(path, opts) {
+  opts = opts || {};
+  const headers = {
+    'apikey': SUPABASE_KEY,
+    'Authorization': 'Bearer ' + SUPABASE_KEY,
+    'Content-Type': 'application/json',
+  };
+  if(opts.prefer) headers['Prefer'] = opts.prefer;
+  const res = await fetch(SUPABASE_URL + path, {
+    method: opts.method || 'GET',
+    headers: headers,
+    body: opts.body || undefined
+  });
+  if(!res.ok) { const t = await res.text(); console.error('Supabase error', res.status, t); return null; }
+  if(res.status === 204) return null;
+  const ct = res.headers.get('content-type') || '';
+  if(ct.includes('json')) return res.json();
+  return null;
+}
+
+function load(key) {
+  return _cache[key] || [];
+}
+
+function save(key, data) {
+  _cache[key] = data;
+  const info = TABLE_MAP[key];
+  if(!info) return;
+  syncTable(key, data, info);
+}
+
+async function syncTable(key, data, info) {
+  const table = '/rest/v1/' + info.table;
+  if(!data.length) {
+    await sbFetch(table + '?id=neq.IMPOSSIBLE_VALUE_TO_MATCH_ALL', { method:'DELETE' });
+    await sbFetch(table, { method:'DELETE', prefer:'return=minimal' });
+    return;
+  }
+  const rows = data.map(info.to);
+  await sbFetch(table, { method:'POST', prefer:'resolution=merge-duplicates,return=minimal', body:JSON.stringify(rows) });
+  const ids = data.map(d => d.id).join(',');
+  await sbFetch(table + '?id=not.in.(' + ids + ')', { method:'DELETE' });
+}
+
+async function loadAll() {
+  const entries = Object.entries(TABLE_MAP);
+  await Promise.all(entries.map(async function(entry) {
+    const key = entry[0], info = entry[1];
+    const rows = await sbFetch('/rest/v1/' + info.table + '?order=created_at.asc&limit=2000');
+    _cache[key] = rows ? rows.map(info.from) : [];
+  }));
+}
+
+function uid() { return Date.now() + Math.random().toString(36).slice(2,7); }
+function parseDate(s) { return new Date(s + 'T12:00:00'); }
+function fmtDate(d) { return (typeof d === 'string' ? parseDate(d) : new Date(d)).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}); }
+function fmtTime(ts) {
+  const d = new Date(ts);
+  return d.toLocaleDateString('en-US',{month:'short',day:'numeric'}) + ' · ' + d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+}
+
+// ── Toast ──
+function toast(msg) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// ── Confirm delete ──
+function confirmDelete(msg, callback) {
+  if(window.confirm(msg)) callback();
+}
+
+// ── Dark mode ──
+function toggleDark() {
+  document.body.classList.toggle('dark');
+  const on = document.body.classList.contains('dark');
+  localStorage.setItem(KEY.dark, on);
+  document.getElementById('btn-darkmode').textContent = on ? '☽' : '☀';
+}
+if(localStorage.getItem(KEY.dark) === 'true') {
+  document.body.classList.add('dark');
+  document.getElementById('btn-darkmode').textContent = '☽';
+}
+
+// ── Date chip ──
+document.getElementById('date-chip').textContent = new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+
+// ── View switching ──
+let activeView = 'main';
+function showView(v) {
+  ['main','orders','fab','routes','calendar','todo'].forEach(id => {
+    const el = document.getElementById('view-'+id);
+    if(el) el.style.display = id===v ? '' : 'none';
+  });
+  ['nav-main','nav-orders','nav-fab','nav-routes','nav-calendar','nav-todo'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.classList.toggle('active', id==='nav-'+v);
+  });
+  activeView = v;
+  if(v==='calendar') renderCalendar();
+  if(v==='todo') renderTodos();
+  if(v==='main') renderDashboard();
+  if(v==='orders') renderOrders();
+  if(v==='fab') renderFab2();
+  if(v==='routes') { renderRoutes(); renderCouriers(); }
+}
+
+// ── Tab switching ──
+let activeTab = 'priorities';
+function setTab(btn) {
+  // Only deactivate siblings in the same tabs-row
+  btn.closest('.tabs-row').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  activeTab = btn.dataset.tab;
+  renderOrders();
+}
+
+// ── Modals ──
+let pendingPinCallback = null;
+let pendingPinFocusAfter = null;
+let editingId = { priority: null, fab: null };
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if(id==='modal-pin-confirm') { pendingPinCallback = null; document.getElementById('confirm-pin').value=''; document.getElementById('confirm-pin-error').style.display='none'; }
+}
+
+function requirePin(callback, focusAfter) {
+  pendingPinCallback = callback;
+  pendingPinFocusAfter = focusAfter || null;
+  document.getElementById('confirm-pin').value = '';
+  document.getElementById('confirm-pin-error').style.display = 'none';
+  openModal('modal-pin-confirm');
+  // Auto-focus the PIN input after the modal renders
+  setTimeout(() => document.getElementById('confirm-pin')?.focus(), 50);
+}
+function confirmPinAction() {
+  const pin = document.getElementById('confirm-pin').value;
+  if(pin !== SUPERVISOR_PIN) { document.getElementById('confirm-pin-error').style.display='block'; return; }
+  const cb = pendingPinCallback;
+  const focusId = pendingPinFocusAfter;
+  closeModal('modal-pin-confirm');
+  if(cb) cb();
+  if(focusId) setTimeout(() => document.getElementById(focusId)?.focus(), 80);
+}
+
+// ── Fab Work ──
+let editingFab2Id = null;
+
+function openFab2Modal(id) {
+  editingFab2Id = id || null;
+  document.getElementById('fab2-modal-title').textContent = id ? 'Edit Fab Work' : 'Add Fab Work';
+  if(id) {
+    const item = load(KEY.fab2).find(x=>x.id===id);
+    if(item) {
+      document.getElementById('fab2-writer').value = item.writer||'';
+      document.getElementById('fab2-customer').value = item.customer||'';
+      document.getElementById('fab2-order').value = item.tickets||'';
+      document.getElementById('fab2-needby').value = item.needBy||'';
+      document.getElementById('fab2-notes').value = item.notes||'';
+    }
+  } else {
+    document.getElementById('fab2-customer').value = '';
+    document.getElementById('fab2-writer').value = '';
+    document.getElementById('fab2-order').value = '';
+    document.getElementById('fab2-needby').value = '';
+    document.getElementById('fab2-notes').value = '';
+  }
+  openModal('modal-fab2');
+}
+
+function saveFab2() {
+  const customer = document.getElementById('fab2-customer').value.trim();
+  const writer = document.getElementById('fab2-writer').value.trim();
+  if(!customer || !writer) { toast('Please enter a customer and writer.'); return; }
+  const data = {
+    customer,
+    writer,
+    tickets: document.getElementById('fab2-order').value.trim(),
+    needBy: document.getElementById('fab2-needby').value,
+    notes: document.getElementById('fab2-notes').value.trim(),
+  };
+  const items = load(KEY.fab2);
+  if(editingFab2Id) {
+    const i = items.findIndex(x=>x.id===editingFab2Id);
+    if(i>-1) Object.assign(items[i], data);
+  } else {
+    items.unshift({ id:uid(), ...data, addedAt:Date.now() });
+  }
+  save(KEY.fab2, items);
+  closeModal('modal-fab2');
+  renderFab2();
+  toast(editingFab2Id ? 'Fab work updated.' : 'Fab work added.');
+}
+
+function deleteFab2(id) {
+  confirmDelete('Remove this fab work item?', () => {
+    save(KEY.fab2, load(KEY.fab2).filter(x=>x.id!==id));
+    renderFab2();
+    toast('Fab work removed.');
+  });
+}
+
+function toggleFab2Star(id) {
+  const items = load(KEY.fab2);
+  const i = items.findIndex(x=>x.id===id);
+  if(i>-1) { items[i].starred = !items[i].starred; save(KEY.fab2, items); renderFab2(); }
+}
+
+function renderFab2() {
+  const search = (document.getElementById('fab2-search')?.value||'').toLowerCase();
+  const tbody = document.getElementById('fab2-body');
+  if(!tbody) return;
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const endOfToday = new Date(today); endOfToday.setHours(23,59,59,999);
+  const endOfWeek = new Date(today);
+  endOfWeek.setDate(today.getDate() + (6 - today.getDay())); endOfWeek.setHours(23,59,59,999);
+  const endOfMonth = new Date(today.getFullYear(), today.getMonth()+1, 0); endOfMonth.setHours(23,59,59,999);
+
+  let allItems = load(KEY.fab2).filter(x =>
+    !search ||
+    (x.tickets||'').toLowerCase().includes(search) ||
+    (x.customer||'').toLowerCase().includes(search) ||
+    (x.writer||'').toLowerCase().includes(search) ||
+    (x.notes||'').toLowerCase().includes(search)
+  );
+
+  if(!allItems.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🔧</div>No fab work added yet</div></td></tr>`;
+    return;
+  }
+
+  function fabBucket(item) {
+    if(!item.needBy) return 'none';
+    const d = parseDate(item.needBy); d.setHours(0,0,0,0);
+    if(d < today) return 'overdue';
+    if(d <= endOfToday) return 'today';
+    if(d <= endOfWeek) return 'week';
+    if(d <= endOfMonth) return 'month';
+    return 'later';
+  }
+
+  const BUCKET_DEFS = [
+    { key:'overdue', label:'Overdue',    color:'var(--red)',    divColor:'var(--red-bg)' },
+    { key:'today',   label:'Due today',  color:'var(--amber)',  divColor:'var(--amber-bg)' },
+    { key:'week',    label:'This week',  color:'var(--blue)',   divColor:'var(--blue-bg)' },
+    { key:'month',   label:'This month', color:'var(--green)',  divColor:'var(--green-bg)' },
+    { key:'later',   label:'Later',      color:'var(--text-3)', divColor:'var(--surface-2)' },
+    { key:'none',    label:'No date',    color:'var(--text-3)', divColor:'var(--surface-2)' },
+  ];
+
+  const buckets = {};
+  BUCKET_DEFS.forEach(b => buckets[b.key] = []);
+  allItems.forEach(item => {
+    // starred items always first within each bucket
+    buckets[fabBucket(item)].push(item);
+  });
+  BUCKET_DEFS.forEach(b => {
+    buckets[b.key].sort((a,b) => (b.starred?1:0) - (a.starred?1:0));
+  });
+
+  function buildFabRow(item) {
+    const needBy = item.needBy ? parseDate(item.needBy) : null;
+    const isOverdue = needBy && needBy < today;
+    const needByHtml = needBy
+      ? `<span style="font-family:var(--mono);font-size:12px;${isOverdue?'color:var(--red);font-weight:500;':''}">${fmtDate(needBy)}</span>`
+      : '<span style="color:var(--text-3);">—</span>';
+    const starColor = item.starred ? '#D4930A' : '#D0CCC6';
+    return `<tr class="main-row${item.starred?' priority-row':''}">
+      <td><button class="star-btn${item.starred?' starred':''}" onclick="toggleFab2Star('${item.id}')" title="Toggle priority" style="font-size:17px;background:none;border:none;cursor:pointer;padding:2px;color:${starColor};">★</button></td>
+      <td style="max-width:180px;">${(item.tickets||'—').split(';').map(t=>t.trim()).filter(Boolean).map(t=>`<span style="font-family:var(--mono);font-size:11px;font-weight:500;background:var(--surface-2);padding:2px 7px;border-radius:4px;display:inline-block;margin:1px 2px;">${esc(t)}</span>`).join('') || '—'}</td>
+      <td style="font-weight:500;">${esc(item.customer)}</td>
+      <td style="color:var(--text-2);">${esc(item.writer)||'—'}</td>
+      <td>${needByHtml}</td>
+      <td style="font-size:12px;color:var(--text-2);max-width:280px;">${esc(item.notes)||'—'}</td>
+      <td><div class="actions-cell">
+        <button class="btn-action" onclick="openFab2Modal('${item.id}')">Edit</button>
+        <button class="btn-action btn-delete" onclick="deleteFab2('${item.id}')">Remove</button>
+      </div></td>
+    </tr>`;
+  }
+
+  const rows = BUCKET_DEFS.flatMap(def => {
+    const bItems = buckets[def.key];
+    if(!bItems.length) return [];
+    const divider = `<tr><td colspan="7" style="padding:10px 12px 4px; background:var(--surface);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:${def.color};white-space:nowrap;">${def.label}</span>
+        <div style="flex:1;height:1px;background:${def.divColor};"></div>
+        <span style="font-size:11px;color:var(--text-3);font-family:var(--mono);">${bItems.length}</span>
+      </div>
+    </td></tr>`;
+    return [divider, ...bItems.map(buildFabRow)];
+  });
+
+  tbody.innerHTML = rows.join('');
+}
+
+function toggleCourierOther() {
+  const isOther = document.getElementById('cc-other').checked;
+  const field = document.getElementById('courier-company-other');
+  field.style.display = isOther ? '' : 'none';
+}
+
+// ── Couriers ──
+let editingCourierId = null;
+
+function openCourierModal(id) {
+  requirePin(() => {
+    editingCourierId = id || null;
+    document.getElementById('courier-modal-title').textContent = id ? 'Edit Courier' : 'Add Courier';
+    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    if(id) {
+      const item = load(KEY.couriers).find(x=>x.id===id);
+      if(item) {
+        document.getElementById('courier-date').value = item.date||'';
+        const presets = ['Victory','Curri'];
+        if(presets.includes(item.company)) {
+          document.querySelector('input[name="courier-company-opt"][value="' + item.company + '"]').checked = true;
+          document.getElementById('courier-company-other').style.display = 'none';
+          document.getElementById('courier-company-other').value = '';
+        } else {
+          document.getElementById('cc-other').checked = true;
+          document.getElementById('courier-company-other').style.display = '';
+          document.getElementById('courier-company-other').value = item.company||'';
+        }
+        document.getElementById('courier-ticket-count').value = item.ticketCount||0;
+        document.getElementById('courier-stop-count').value = item.stopCount||1;
+        document.getElementById('courier-notes').value = item.notes||'';
+      }
+    } else {
+      document.getElementById('courier-date').value = tomorrowStr;
+      document.querySelectorAll('input[name="courier-company-opt"]').forEach(r => r.checked = false);
+      document.getElementById('courier-company-other').value = '';
+      document.getElementById('courier-company-other').style.display = 'none';
+      document.getElementById('courier-ticket-count').value = 0;
+      document.getElementById('courier-stop-count').value = 1;
+      document.getElementById('courier-notes').value = '';
+    }
+    openModal('modal-courier');
+  });
+}
+
+function saveCourier() {
+  const selected = document.querySelector('input[name="courier-company-opt"]:checked');
+  if(!selected) { toast('Please select a courier company.'); return; }
+  const company = selected.value === 'other' ? document.getElementById('courier-company-other').value.trim() : selected.value;
+  if(!company) { toast('Please enter a courier company name.'); return; }
+  const data = {
+    date: document.getElementById('courier-date').value,
+    company,
+    ticketCount: parseInt(document.getElementById('courier-ticket-count').value)||0,
+    stopCount: parseInt(document.getElementById('courier-stop-count').value)||0,
+    notes: document.getElementById('courier-notes').value.trim(),
+  };
+  const items = load(KEY.couriers);
+  if(editingCourierId) {
+    const i = items.findIndex(x=>x.id===editingCourierId);
+    if(i>-1) Object.assign(items[i], data);
+  } else {
+    items.unshift({ id:uid(), ...data, addedAt:Date.now() });
+  }
+  save(KEY.couriers, items);
+  closeModal('modal-courier');
+  renderCouriers();
+  toast(editingCourierId ? 'Courier updated.' : 'Courier added.');
+}
+
+function deleteCourier(id) {
+  requirePin(() => {
+    save(KEY.couriers, load(KEY.couriers).filter(x=>x.id!==id));
+    renderCouriers();
+    toast('Courier removed.');
+  });
+}
+
+function renderCouriers() {
+  const tbody = document.getElementById('courier-body');
+  if(!tbody) return;
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const items = load(KEY.couriers).sort((a,b) => {
+    if(!a.date && !b.date) return 0;
+    if(!a.date) return 1;
+    if(!b.date) return -1;
+    return parseDate(a.date) - parseDate(b.date);
+  });
+
+  if(!items.length) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📦</div>No couriers added yet</div></td></tr>`;
+    return;
+  }
+
+  const endOfToday = new Date(today); endOfToday.setHours(23,59,59,999);
+  const tomorrow = new Date(today); tomorrow.setDate(today.getDate()+1);
+  const endOfTomorrow = new Date(tomorrow); endOfTomorrow.setHours(23,59,59,999);
+  const endOfWeek = new Date(today); endOfWeek.setDate(today.getDate()+(6-today.getDay())); endOfWeek.setHours(23,59,59,999);
+
+  function courierBucket(item) {
+    if(!item.date) return 'none';
+    const d = parseDate(item.date); d.setHours(0,0,0,0);
+    if(d < today) return 'past';
+    if(d <= endOfToday) return 'today';
+    if(d <= endOfTomorrow) return 'tomorrow';
+    if(d <= endOfWeek) return 'week';
+    return 'later';
+  }
+
+  const COURIER_BUCKETS = [
+    { key:'today',    label:'Today',     color:'var(--red)',    divColor:'var(--red-bg)' },
+    { key:'tomorrow', label:'Tomorrow',  color:'var(--amber)',  divColor:'var(--amber-bg)' },
+    { key:'week',     label:'This week', color:'var(--blue)',   divColor:'var(--blue-bg)' },
+    { key:'later',    label:'Later',     color:'var(--green)',  divColor:'var(--green-bg)' },
+    { key:'past',     label:'Past',      color:'var(--text-3)', divColor:'var(--surface-2)' },
+    { key:'none',     label:'No date',   color:'var(--text-3)', divColor:'var(--surface-2)' },
+  ];
+
+  const buckets = {};
+  COURIER_BUCKETS.forEach(b => buckets[b.key] = []);
+  items.forEach(item => buckets[courierBucket(item)].push(item));
+
+  function buildCourierRow(item) {
+    const dateStr = item.date ? parseDate(item.date).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}) : '—';
+    const countStyle = 'font-family:var(--mono);font-size:13px;font-weight:500;text-align:center;';
+    return `<tr class="main-row">
+      <td style="font-family:var(--mono);font-size:12px;font-weight:500;white-space:nowrap;">${dateStr}</td>
+      <td style="font-weight:500;">${esc(item.company)}</td>
+      <td style="${countStyle}">${item.ticketCount||0}</td>
+      <td style="${countStyle}">${item.stopCount||0}</td>
+      <td style="font-size:12px;color:var(--text-2);max-width:220px;">${esc(item.notes)||'—'}</td>
+      <td style="font-size:11px;color:var(--text-3);font-family:var(--mono);white-space:nowrap;">${fmtTime(item.addedAt)}</td>
+      <td><div class="actions-cell">
+        <button class="btn-action" onclick="openCourierModal('${item.id}')">Edit</button>
+        <button class="btn-action btn-delete" onclick="deleteCourier('${item.id}')">Remove</button>
+      </div></td>
+    </tr>`;
+  }
+
+  tbody.innerHTML = COURIER_BUCKETS.flatMap(def => {
+    const bItems = buckets[def.key];
+    if(!bItems.length) return [];
+    const divider = `<tr><td colspan="7" style="padding:10px 12px 4px; background:var(--surface);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:${def.color};white-space:nowrap;">${def.label}</span>
+        <div style="flex:1;height:1px;background:${def.divColor};"></div>
+        <span style="font-size:11px;color:var(--text-3);font-family:var(--mono);">${bItems.length}</span>
+      </div>
+    </td></tr>`;
+    return [divider, ...bItems.map(buildCourierRow)];
+  }).join('');
+}
+
+// ── Routes ──
+let editingRouteId = null;
+
+function openRouteModal(id) {
+  requirePin(() => {
+    editingRouteId = id || null;
+    document.getElementById('route-modal-title').textContent = id ? 'Edit Route' : 'Add Route';
+    const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowStr = tomorrow.toISOString().split('T')[0];
+    if(id) {
+      const item = load(KEY.routes).find(x=>x.id===id);
+      if(item) {
+        document.getElementById('route-date').value = item.routeDate||'';
+        document.getElementById('route-driver').value = item.driver||'';
+        document.getElementById('route-ticket-count').value = item.ticketCount||0;
+        document.getElementById('route-stop-count').value = item.stopCount||1;
+        document.getElementById('route-in').checked = item.truckIn||false;
+        document.getElementById('route-notes').value = item.notes||'';
+      }
+    } else {
+      document.getElementById('route-date').value = tomorrowStr;
+      document.getElementById('route-driver').value = '';
+      document.getElementById('route-ticket-count').value = 0;
+      document.getElementById('route-stop-count').value = 1;
+      document.getElementById('route-in').checked = false;
+      document.getElementById('route-notes').value = '';
+    }
+    openModal('modal-route');
+  });
+}
+
+function saveRoute() {
+  const driver = document.getElementById('route-driver').value.trim();
+  if(!driver) { toast('Please enter a driver name.'); return; }
+  const data = {
+    routeDate: document.getElementById('route-date').value,
+    driver,
+    ticketCount: parseInt(document.getElementById('route-ticket-count').value)||0,
+    stopCount: parseInt(document.getElementById('route-stop-count').value)||0,
+    truckIn: document.getElementById('route-in').checked,
+    notes: document.getElementById('route-notes').value.trim(),
+  };
+  const items = load(KEY.routes);
+  if(editingRouteId) {
+    const i = items.findIndex(x=>x.id===editingRouteId);
+    if(i>-1) Object.assign(items[i], data);
+  } else {
+    items.unshift({ id:uid(), ...data, addedAt:Date.now() });
+  }
+  save(KEY.routes, items);
+  closeModal('modal-route');
+  renderRoutes();
+  toast(editingRouteId ? 'Route updated.' : 'Route added.');
+}
+
+function deleteRoute(id) {
+  requirePin(() => {
+    save(KEY.routes, load(KEY.routes).filter(x=>x.id!==id));
+    renderRoutes();
+    toast('Route removed.');
+  });
+}
+
+function renderRoutes() {
+  const search = (document.getElementById('route-search')?.value||'').toLowerCase();
+  const today = new Date(); today.setHours(0,0,0,0);
+
+  let items = load(KEY.routes).filter(x =>
+    !search ||
+
+    (x.driver||'').toLowerCase().includes(search) ||
+    (x.tickets||'').toLowerCase().includes(search) ||
+    (x.notes||'').toLowerCase().includes(search)
+  ).sort((a,b) => {
+    // Sort by date ascending, undated last
+    if(!a.routeDate && !b.routeDate) return 0;
+    if(!a.routeDate) return 1;
+    if(!b.routeDate) return -1;
+    return parseDate(a.routeDate) - parseDate(b.routeDate);
+  });
+
+  const tbody = document.getElementById('route-body');
+  if(!tbody) return;
+  if(!items.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🚚</div>No routes added yet</div></td></tr>`;
+    return;
+  }
+
+  // Group into Today, Tomorrow, This week, Later, No date
+  const endOfToday = new Date(today); endOfToday.setHours(23,59,59,999);
+  const tomorrow = new Date(today); tomorrow.setDate(today.getDate()+1); tomorrow.setHours(0,0,0,0);
+  const endOfTomorrow = new Date(tomorrow); endOfTomorrow.setHours(23,59,59,999);
+  const endOfWeek = new Date(today); endOfWeek.setDate(today.getDate()+(6-today.getDay())); endOfWeek.setHours(23,59,59,999);
+
+  function routeBucket(item) {
+    if(!item.routeDate) return 'none';
+    const d = parseDate(item.routeDate); d.setHours(0,0,0,0);
+    if(d < today) return 'past';
+    if(d <= endOfToday) return 'today';
+    if(d <= endOfTomorrow) return 'tomorrow';
+    if(d <= endOfWeek) return 'week';
+    return 'later';
+  }
+
+  const ROUTE_BUCKETS = [
+    { key:'today',    label:'Today',     color:'var(--red)',    divColor:'var(--red-bg)' },
+    { key:'tomorrow', label:'Tomorrow',  color:'var(--amber)',  divColor:'var(--amber-bg)' },
+    { key:'week',     label:'This week', color:'var(--blue)',   divColor:'var(--blue-bg)' },
+    { key:'later',    label:'Later',     color:'var(--green)',  divColor:'var(--green-bg)' },
+    { key:'past',     label:'Past',      color:'var(--text-3)', divColor:'var(--surface-2)' },
+    { key:'none',     label:'No date',   color:'var(--text-3)', divColor:'var(--surface-2)' },
+  ];
+
+  const buckets = {};
+  ROUTE_BUCKETS.forEach(b => buckets[b.key] = []);
+  items.forEach(item => buckets[routeBucket(item)].push(item));
+
+  function buildRouteRow(item) {
+    const dateStr = item.routeDate ? parseDate(item.routeDate).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}) : '—';
+    const inBadge = item.truckIn
+      ? `<span style="display:flex;align-items:center;justify-content:center;"><span class="badge" style="background:var(--green-bg);color:var(--green-text);font-size:11px;">In</span></span>`
+      : '<span style="color:var(--text-3);text-align:center;display:block;">—</span>';
+    const countStyle = 'font-family:var(--mono);font-size:13px;font-weight:500;text-align:center;';
+    return `<tr class="main-row">
+      <td style="font-family:var(--mono);font-size:12px;font-weight:500;white-space:nowrap;">${dateStr}</td>
+      <td style="font-weight:500;">${esc(item.driver)}</td>
+      <td style="${countStyle}">${item.ticketCount||0}</td>
+      <td style="${countStyle}">${item.stopCount||0}</td>
+      <td style="text-align:center;">${inBadge}</td>
+      <td style="font-size:12px;color:var(--text-2);max-width:220px;">${esc(item.notes)||'—'}</td>
+      <td style="font-size:11px;color:var(--text-3);font-family:var(--mono);white-space:nowrap;">${fmtTime(item.addedAt)}</td>
+      <td><div class="actions-cell">
+        <button class="btn-action" onclick="openRouteModal('${item.id}')">Edit</button>
+        <button class="btn-action btn-delete" onclick="deleteRoute('${item.id}')">Remove</button>
+      </div></td>
+    </tr>`;
+  }
+
+  tbody.innerHTML = ROUTE_BUCKETS.flatMap(def => {
+    const bItems = buckets[def.key];
+    if(!bItems.length) return [];
+    const divider = `<tr><td colspan="8" style="padding:10px 12px 4px; background:var(--surface);">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:${def.color};white-space:nowrap;">${def.label}</span>
+        <div style="flex:1;height:1px;background:${def.divColor};"></div>
+        <span style="font-size:11px;color:var(--text-3);font-family:var(--mono);">${bItems.length}</span>
+      </div>
+    </td></tr>`;
+    return [divider, ...bItems.map(buildRouteRow)];
+  }).join('');
+}
+
+// ── Orders ──
+const ORDER_CATS = ['Same Day','Double Check','Large Order'];
+
+const CAT_STYLES = {
+  'Same Day':      { badge:'badge-full',    label:'Same Day' },
+  'Double Check':  { badge:'badge-inprogress', label:'Double Check' },
+  'Large Order':   { badge:'badge-am',      label:'Large Order' },
+};
+
+let editingOrderId = null;
+
+function openOrderModal(id) {
+  editingOrderId = id || null;
+  document.getElementById('ord-modal-title').textContent = id ? 'Edit Order' : 'Add Order';
+  if(id) {
+    const item = load(KEY.orders).find(x=>x.id===id);
+    if(item) {
+      document.getElementById('ord-category').value = item.category;
+      document.getElementById('ord-date').value = item.date||'';
+      document.getElementById('ord-tickets').value = item.tickets;
+      document.getElementById('ord-customer').value = item.customer;
+      document.getElementById('ord-writer').value = item.writer;
+      document.getElementById('ord-notes').value = item.notes||'';
+    }
+  } else {
+    document.getElementById('ord-category').value = 'Same Day';
+    document.getElementById('ord-date').value = new Date().toISOString().split('T')[0];
+    document.getElementById('ord-tickets').value = '';
+    document.getElementById('ord-customer').value = '';
+    document.getElementById('ord-writer').value = '';
+    document.getElementById('ord-notes').value = '';
+  }
+  openModal('modal-order');
+}
+
+function saveOrder() {
+  const tickets = document.getElementById('ord-tickets').value.trim();
+  const customer = document.getElementById('ord-customer').value.trim();
+  const writer = document.getElementById('ord-writer').value.trim();
+  if(!tickets || !customer) { toast('Please enter ticket number(s) and customer.'); return; }
+  const data = {
+    category: document.getElementById('ord-category').value,
+    date: document.getElementById('ord-date').value,
+    tickets, customer, writer,
+    notes: document.getElementById('ord-notes').value.trim(),
+  };
+  const items = load(KEY.orders);
+  if(editingOrderId) {
+    const i = items.findIndex(x=>x.id===editingOrderId);
+    if(i>-1) Object.assign(items[i], data);
+  } else {
+    items.unshift({ id:uid(), ...data, addedAt:Date.now() });
+  }
+  save(KEY.orders, items);
+  closeModal('modal-order');
+  renderOrders();
+  updateMetrics();
+  toast(editingOrderId ? 'Order updated.' : 'Order added.');
+}
+
+function deleteOrder(id) {
+  confirmDelete('Remove this order?', () => {
+    const items = load(KEY.orders).filter(x=>x.id!==id);
+    save(KEY.orders, items);
+    renderOrders();
+    updateMetrics();
+    toast('Order removed.');
+  });
+}
+
+function renderOrders() {
+  const search = (document.getElementById('ord-search').value||'').toLowerCase();
+
+  let items = load(KEY.orders).filter(x => {
+    return !search ||
+      x.tickets.toLowerCase().includes(search) ||
+      x.customer.toLowerCase().includes(search) ||
+      (x.writer||'').toLowerCase().includes(search) ||
+      (x.notes||'').toLowerCase().includes(search);
+  });
+
+  const tbody = document.getElementById('ord-body');
+  if(!items.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">📋</div>No orders</div></td></tr>`;
+    return;
+  }
+
+  // Group by category
+  const grouped = {};
+  ORDER_CATS.forEach(c => { grouped[c] = items.filter(x=>x.category===c); });
+  tbody.innerHTML = ORDER_CATS.flatMap(cat => {
+    const rows = grouped[cat];
+    if(!rows.length) return [];
+    return [
+      `<tr><td colspan="8" style="padding:10px 12px 4px; background:var(--surface-2);">
+        <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--text-3);">${cat}</span>
+        <span style="font-size:11px;font-family:var(--mono);color:var(--text-3);margin-left:8px;">${rows.length}</span>
+      </td></tr>`,
+      ...rows.map(item => buildOrderRow(item))
+    ];
+  }).join('');
+}
+
+function toggleOrderStar(id) {
+  const items = load(KEY.orders);
+  const i = items.findIndex(x=>x.id===id);
+  if(i>-1) { items[i].starred = !items[i].starred; save(KEY.orders, items); renderOrders(); renderDashboard(); }
+}
+
+function buildOrderRow(item) {
+  const style = CAT_STYLES[item.category] || {};
+  const tickets = item.tickets.split(';').map(t => t.trim()).filter(Boolean);
+  const ticketHtml = tickets.map(t => `<span style="font-family:var(--mono);font-size:11px;font-weight:500;background:var(--surface-2);padding:2px 7px;border-radius:4px;display:inline-block;margin:1px 2px;">${esc(t)}</span>`).join('');
+  const starColor = item.starred ? '#D4930A' : '#D0CCC6';
+  const dateStr = item.date ? parseDate(item.date).toLocaleDateString('en-US',{month:'short',day:'numeric'}) : '—';
+  return `<tr class="main-row${item.starred ? ' priority-row' : ''}">
+    <td><button onclick="toggleOrderStar('${item.id}')" style="background:none;border:none;cursor:pointer;padding:2px;font-size:17px;color:${starColor};line-height:1;display:block;" title="Toggle priority">★</button></td>
+    <td><span class="badge ${style.badge||''}">${esc(item.category)}</span></td>
+    <td style="font-family:var(--mono);font-size:12px;color:var(--text-2);white-space:nowrap;">${dateStr}</td>
+    <td style="max-width:200px;">${ticketHtml}</td>
+    <td style="font-weight:500;">${esc(item.customer)}</td>
+    <td style="color:var(--text-2);">${esc(item.writer)||'—'}</td>
+    <td style="font-size:12px;color:var(--text-2);max-width:220px;">${esc(item.notes)||'—'}</td>
+    <td><div class="actions-cell">
+      <button class="btn-action" onclick="openOrderModal('${item.id}')">Edit</button>
+      <button class="btn-action btn-delete" onclick="deleteOrder('${item.id}')">Remove</button>
+    </div></td>
+  </tr>`;
+}
+
+// ── Priorities ──
+function openPriorityModal(id) {
+  editingId.priority = id || null;
+  document.getElementById('pri-modal-title').textContent = id ? 'Edit Priority Ticket' : 'Add Priority Ticket';
+  if(id) {
+    const item = load(KEY.priorities).find(x=>x.id===id);
+    if(item) { document.getElementById('pri-id').value=item.ticketId; document.getElementById('pri-flagged').value=item.flaggedBy; document.getElementById('pri-desc').value=item.desc; document.getElementById('pri-status').value=item.status; }
+  } else {
+    document.getElementById('pri-id').value=''; document.getElementById('pri-flagged').value=''; document.getElementById('pri-desc').value=''; document.getElementById('pri-status').value='Open';
+  }
+  openModal('modal-priority');
+}
+function savePriority() {
+  const ticketId = document.getElementById('pri-id').value.trim();
+  const desc = document.getElementById('pri-desc').value.trim();
+  const flaggedBy = document.getElementById('pri-flagged').value.trim();
+  if(!ticketId || !desc) { toast('Please fill in Ticket ID and Description.'); return; }
+  const items = load(KEY.priorities);
+  if(editingId.priority) {
+    const i = items.findIndex(x=>x.id===editingId.priority);
+    if(i>-1) { items[i].ticketId=ticketId; items[i].desc=desc; items[i].flaggedBy=flaggedBy; items[i].status=document.getElementById('pri-status').value; }
+  } else {
+    items.unshift({ id:uid(), ticketId, desc, flaggedBy, status:'Open', flaggedAt:Date.now(), notes:'' });
+  }
+  save(KEY.priorities, items);
+  closeModal('modal-priority');
+  renderPriorities(); updateMetrics();
+  toast(editingId.priority ? 'Priority updated.' : 'Priority ticket added.');
+}
+function advancePriority(id) {
+  const items = load(KEY.priorities);
+  const i = items.findIndex(x=>x.id===id);
+  if(i<0) return;
+  const flow = ['Open','In Progress','Done'];
+  const ci = flow.indexOf(items[i].status);
+  if(ci < flow.length-1) items[i].status = flow[ci+1];
+  save(KEY.priorities, items); renderPriorities(); updateMetrics();
+}
+function deletePriority(id) {
+  requirePin(() => {
+    const items = load(KEY.priorities).filter(x=>x.id!==id);
+    save(KEY.priorities, items); renderPriorities(); updateMetrics();
+    toast('Priority removed.');
+  });
+}
+function savePriorityNote(id) {
+  const items = load(KEY.priorities);
+  const i = items.findIndex(x=>x.id===id);
+  if(i>-1) { items[i].notes = document.getElementById('pri-note-'+id).value; save(KEY.priorities, items); toast('Note saved.'); }
+}
+function renderPriorities() {
+  const search = (document.getElementById('pri-search').value||'').toLowerCase();
+  const sf = document.getElementById('pri-status-filter').value;
+  let items = load(KEY.priorities).filter(x => {
+    const match = !search || x.ticketId.toLowerCase().includes(search) || x.desc.toLowerCase().includes(search);
+    const statusMatch = !sf || x.status===sf;
+    return match && statusMatch;
+  });
+  document.getElementById('tc-priorities').textContent = items.length;
+  const tbody = document.getElementById('pri-body');
+  if(!items.length) { tbody.innerHTML=`<tr><td colspan="8"><div class="empty-state"><div class="empty-icon">🚩</div>No priority tickets</div></td></tr>`; return; }
+  tbody.innerHTML = items.map(item => {
+    const badgeCls = item.status==='Open'?'badge-open':item.status==='In Progress'?'badge-inprogress':'badge-done';
+    const isNext = item.status!=='Done';
+    const nextLabel = item.status==='Open'?'→ In Progress':item.status==='In Progress'?'→ Done':'';
+    return `<tr class="main-row${item.status==='Open'?' priority-row':''}">
+      <td><span style="color:var(--red); font-size:15px;">⚑</span></td>
+      <td><span style="font-family:var(--mono);font-size:12px;font-weight:500;">${esc(item.ticketId)}</span></td>
+      <td style="max-width:260px;">${esc(item.desc)}</td>
+      <td style="color:var(--text-2);">${esc(item.flaggedBy)||'—'}</td>
+      <td style="font-size:12px;color:var(--text-3);font-family:var(--mono);">${fmtTime(item.flaggedAt)}</td>
+      <td><span class="badge ${badgeCls}">${item.status}</span></td>
+      <td>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <textarea id="pri-note-${item.id}" style="width:180px;min-height:40px;padding:4px 6px;border:1px solid var(--border-strong);border-radius:var(--radius);font-family:var(--font);font-size:12px;color:var(--text);background:var(--surface);resize:vertical;" placeholder="Add note…">${esc(item.notes||'')}</textarea>
+          <button class="btn-action" onclick="savePriorityNote('${item.id}')">Save note</button>
+        </div>
+      </td>
+      <td><div class="actions-cell">
+        ${isNext && nextLabel ? `<button class="btn-action btn-advance" onclick="advancePriority('${item.id}')">${nextLabel}</button>` : ''}
+        <button class="btn-action" onclick="openPriorityModal('${item.id}')">Edit</button>
+        <button class="btn-action btn-delete" onclick="deletePriority('${item.id}')">Remove</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Fab Work ──
+function openFabModal(id) {
+  editingId.fab = id || null;
+  document.getElementById('fab-modal-title').textContent = id ? 'Edit Fab Task' : 'Add Fab Task';
+  if(id) {
+    const item = load(KEY.fab).find(x=>x.id===id);
+    if(item) { document.getElementById('fab-name').value=item.name; document.getElementById('fab-ticket').value=item.ticket||''; document.getElementById('fab-assigned').value=item.assigned||''; document.getElementById('fab-status').value=item.status; document.getElementById('fab-notes').value=item.notes||''; }
+  } else {
+    ['fab-name','fab-ticket','fab-assigned','fab-notes'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('fab-status').value='Open';
+  }
+  openModal('modal-fab');
+}
+function saveFab() {
+  const name = document.getElementById('fab-name').value.trim();
+  if(!name) { toast('Please enter a task name.'); return; }
+  const items = load(KEY.fab);
+  const data = { name, ticket:document.getElementById('fab-ticket').value.trim(), assigned:document.getElementById('fab-assigned').value.trim(), status:document.getElementById('fab-status').value, notes:document.getElementById('fab-notes').value.trim() };
+  if(editingId.fab) {
+    const i = items.findIndex(x=>x.id===editingId.fab);
+    if(i>-1) Object.assign(items[i], data);
+  } else {
+    items.unshift({ id:uid(), ...data });
+  }
+  save(KEY.fab, items); closeModal('modal-fab'); renderFab(); updateMetrics();
+  toast(editingId.fab ? 'Task updated.' : 'Fab task added.');
+}
+function advanceFab(id) {
+  const items = load(KEY.fab);
+  const i = items.findIndex(x=>x.id===id);
+  if(i<0) return;
+  const flow = ['Open','In Progress','Done'];
+  const ci = flow.indexOf(items[i].status);
+  if(ci < flow.length-1) items[i].status = flow[ci+1];
+  save(KEY.fab, items); renderFab(); updateMetrics();
+}
+function deleteFab(id) {
+  confirmDelete('Remove this fab task?', () => {
+    const items = load(KEY.fab).filter(x=>x.id!==id);
+    save(KEY.fab, items); renderFab(); updateMetrics(); toast('Task removed.');
+  });
+}
+function renderFab() {
+  const search = (document.getElementById('fab-search').value||'').toLowerCase();
+  const sf = document.getElementById('fab-status-filter').value;
+  let items = load(KEY.fab).filter(x => {
+    const match = !search || x.name.toLowerCase().includes(search) || (x.ticket||'').toLowerCase().includes(search);
+    return match && (!sf || x.status===sf);
+  });
+  document.getElementById('tc-fab').textContent = items.length;
+  const tbody = document.getElementById('fab-body');
+  if(!items.length) { tbody.innerHTML=`<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🔧</div>No fab tasks</div></td></tr>`; return; }
+  tbody.innerHTML = items.map(item => {
+    const badgeCls = item.status==='Open'?'badge-open':item.status==='In Progress'?'badge-inprogress':'badge-done';
+    const isNext = item.status!=='Done';
+    const nextLabel = item.status==='Open'?'→ In Progress':item.status==='In Progress'?'→ Done':'';
+    return `<tr class="main-row">
+      <td style="font-weight:500;">${esc(item.name)}</td>
+      <td><span style="font-family:var(--mono);font-size:12px;color:var(--text-2);">${esc(item.ticket)||'—'}</span></td>
+      <td>${esc(item.assigned)||'—'}</td>
+      <td><span class="badge ${badgeCls}">${item.status}</span></td>
+      <td style="font-size:12px;color:var(--text-2);max-width:200px;">${esc(item.notes)||'—'}</td>
+      <td><div class="actions-cell">
+        ${isNext && nextLabel ? `<button class="btn-action btn-advance" onclick="advanceFab('${item.id}')">${nextLabel}</button>` : ''}
+        <button class="btn-action" onclick="openFabModal('${item.id}')">Edit</button>
+        <button class="btn-action btn-delete" onclick="deleteFab('${item.id}')">Remove</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Returns ──
+function openReturnModal() {
+  ['ret-item','ret-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('ret-qty').value=1;
+  openModal('modal-return');
+}
+function saveReturn() {
+  const item = document.getElementById('ret-item').value.trim();
+  if(!item) { toast('Please enter an item name.'); return; }
+  const items = load(KEY.returns);
+  items.unshift({ id:uid(), item, qty:document.getElementById('ret-qty').value, condition:document.getElementById('ret-condition').value, action:document.getElementById('ret-action').value, notes:document.getElementById('ret-notes').value.trim() });
+  save(KEY.returns, items); closeModal('modal-return'); renderReturns(); updateMetrics();
+  toast('Return added.');
+}
+function deleteReturn(id) {
+  confirmDelete('Remove this return?', () => {
+    const items = load(KEY.returns).filter(x=>x.id!==id);
+    save(KEY.returns, items); renderReturns(); updateMetrics(); toast('Return removed.');
+  });
+}
+function renderReturns() {
+  const search = (document.getElementById('ret-search').value||'').toLowerCase();
+  let items = load(KEY.returns).filter(x => !search || x.item.toLowerCase().includes(search));
+  document.getElementById('tc-returns').textContent = items.length;
+  const tbody = document.getElementById('ret-body');
+  if(!items.length) { tbody.innerHTML=`<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">↩️</div>No returns pending</div></td></tr>`; return; }
+  tbody.innerHTML = items.map(item => {
+    const condColor = item.condition==='Good'?'badge-done':item.condition==='Damaged'?'badge-full':'badge-inprogress';
+    return `<tr class="main-row">
+      <td style="font-weight:500;">${esc(item.item)}</td>
+      <td style="font-family:var(--mono);font-size:12px;">${item.qty}</td>
+      <td><span class="badge ${condColor}">${esc(item.condition)}</span></td>
+      <td style="font-size:12px;color:var(--text-2);">${esc(item.action)}</td>
+      <td style="font-size:12px;color:var(--text-2);max-width:180px;">${esc(item.notes)||'—'}</td>
+      <td><div class="actions-cell">
+        <button class="btn-action btn-delete" onclick="deleteReturn('${item.id}')">Remove</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── Low Stock ──
+function openLowStockModal() {
+  ['ls-item','ls-flagged','ls-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('ls-qty').value=0;
+  openModal('modal-lowstock');
+}
+function saveLowStock() {
+  const item = document.getElementById('ls-item').value.trim();
+  if(!item) { toast('Please enter an item name.'); return; }
+  const items = load(KEY.lowstock);
+  items.unshift({ id:uid(), item, qty:document.getElementById('ls-qty').value, flaggedBy:document.getElementById('ls-flagged').value.trim(), flaggedAt:Date.now(), notes:document.getElementById('ls-notes').value.trim() });
+  save(KEY.lowstock, items); closeModal('modal-lowstock'); renderLowStock(); updateMetrics();
+  toast('Item flagged.');
+}
+function resolveLowStock(id) {
+  confirmDelete('Mark this item as resolved and remove it?', () => {
+    const items = load(KEY.lowstock).filter(x=>x.id!==id);
+    save(KEY.lowstock, items); renderLowStock(); updateMetrics(); toast('Item resolved.');
+  });
+}
+function renderLowStock() {
+  const search = (document.getElementById('ls-search').value||'').toLowerCase();
+  let items = load(KEY.lowstock).filter(x => !search || x.item.toLowerCase().includes(search));
+  document.getElementById('tc-lowstock').textContent = items.length;
+  const tbody = document.getElementById('ls-body');
+  if(!items.length) { tbody.innerHTML=`<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">📦</div>No low stock items flagged</div></td></tr>`; return; }
+  tbody.innerHTML = items.map(item => `<tr class="main-row">
+    <td style="font-weight:500;">${esc(item.item)}</td>
+    <td style="font-family:var(--mono);font-size:12px;">${item.qty}</td>
+    <td>${esc(item.flaggedBy)||'—'}</td>
+    <td style="font-size:12px;color:var(--text-3);font-family:var(--mono);">${fmtDate(item.flaggedAt)}</td>
+    <td style="font-size:12px;color:var(--text-2);max-width:180px;">${esc(item.notes)||'—'}</td>
+    <td><div class="actions-cell">
+      <button class="btn-action btn-advance" onclick="resolveLowStock('${item.id}')">Resolve</button>
+    </div></td>
+  </tr>`).join('');
+}
+
+// ── Metrics ──
+function updateMetrics() { renderDashboard(); }
+
+function renderDashboard() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const weekOut = new Date(today); weekOut.setDate(today.getDate()+7); weekOut.setHours(23,59,59,999);
+
+  const ROW = (cols) => `<div style="display:flex;align-items:center;gap:0;padding:8px 16px;border-bottom:1px solid var(--border);font-size:13px;">${cols}</div>`;
+  const EMPTY = (msg) => `<div style="padding:14px 16px;font-size:12px;color:var(--text-3);font-style:italic;">${msg}</div>`;
+  const BADGE = (text, bg, color) => `<span style="font-size:11px;font-weight:500;padding:2px 8px;border-radius:20px;background:${bg};color:${color};white-space:nowrap;">${text}</span>`;
+  const MONO = (text) => `<span style="font-family:var(--mono);font-size:12px;color:var(--text-3);">${text}</span>`;
+
+  // ── Routes this week ──
+  const routes = load(KEY.routes).filter(x => {
+    if(!x.routeDate) return false;
+    const d = parseDate(x.routeDate); d.setHours(0,0,0,0);
+    return d >= today && d <= weekOut;
+  }).sort((a,b) => parseDate(a.routeDate)-parseDate(b.routeDate));
+
+  const dashRoutes = document.getElementById('dash-routes');
+  if(dashRoutes) dashRoutes.innerHTML = routes.length ? routes.map(r => {
+    const ds = parseDate(r.routeDate).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    const inBadge = r.truckIn ? '&nbsp;&nbsp;' + BADGE('In','var(--green-bg)','var(--green-text)') : '';
+    const counts = MONO((r.ticketCount||0) + ' tkts · ' + (r.stopCount||0) + ' stops');
+    return ROW(`<span style="font-weight:500;margin-right:8px;">${esc(r.driver)}</span>${counts}${inBadge}<span style="flex:1;"></span>${MONO(ds)}`);
+  }).join('') : EMPTY('No routes this week');
+
+  // ── Couriers this week ──
+  const couriers = load(KEY.couriers).filter(x => {
+    if(!x.date) return false;
+    const d = parseDate(x.date); d.setHours(0,0,0,0);
+    return d >= today && d <= weekOut;
+  }).sort((a,b) => parseDate(a.date)-parseDate(b.date));
+
+  const dashCouriers = document.getElementById('dash-couriers');
+  if(dashCouriers) dashCouriers.innerHTML = couriers.length ? couriers.map(c => {
+    const ds = parseDate(c.date).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    const cCounts = MONO((c.ticketCount||0) + ' tkts · ' + (c.stopCount||0) + ' stops');
+    return ROW(`<span style="font-weight:500;margin-right:8px;">${esc(c.company)}</span>${cCounts}<span style="flex:1;"></span>${MONO(ds)}`);
+  }).join('') : EMPTY('No couriers this week');
+
+  // ── Orders (all, grouped by category) ──
+  const orders = load(KEY.orders);
+  const dashOrders = document.getElementById('dash-orders');
+  if(dashOrders) {
+    if(!orders.length) { dashOrders.innerHTML = EMPTY('No orders'); }
+    else {
+      const CAT_COLORS = {
+        'Same Day':     ['var(--red-bg)','var(--red-text)'],
+        'Double Check': ['var(--amber-bg)','var(--amber-text)'],
+        'Large Order':  ['var(--blue-bg)','var(--blue-text)'],
+      };
+      dashOrders.innerHTML = orders.map(o => {
+        const [bg,col] = CAT_COLORS[o.category]||['var(--surface-2)','var(--text-2)'];
+        const oTickets = (o.tickets||'').split(';').map(t=>t.trim()).filter(Boolean);
+        const oTicketHtml = oTickets.length ? oTickets.map(t=>`<span style="font-family:var(--mono);font-size:11px;font-weight:500;background:var(--surface-2);padding:1px 6px;border-radius:4px;display:inline-block;margin:0 2px;">${esc(t)}</span>`).join('') : '';
+        return `<div style="display:flex;flex-direction:column;padding:8px 16px;border-bottom:1px solid var(--border);font-size:13px;gap:3px;">
+          <div style="display:flex;align-items:center;gap:8px;">${BADGE(o.category,bg,col)}<span style="font-weight:500;">${esc(o.customer)}</span><span style="flex:1;"></span><span style="font-size:12px;color:var(--text-2);">${esc(o.writer||'')}</span></div>
+          ${oTicketHtml ? `<div style="padding-left:2px;">${oTicketHtml}</div>` : ''}
+        </div>`;
+      }).join('');
+    }
+  }
+
+  // ── Fab due this week (overdue + this week) ──
+  const fab = load(KEY.fab2).filter(x => {
+    if(!x.needBy) return false;
+    const d = parseDate(x.needBy); d.setHours(0,0,0,0);
+    return d <= weekOut;
+  }).sort((a,b) => parseDate(a.needBy)-parseDate(b.needBy));
+
+  const dashFab = document.getElementById('dash-fab');
+  if(dashFab) dashFab.innerHTML = fab.length ? fab.map(f => {
+    const d = parseDate(f.needBy); d.setHours(0,0,0,0);
+    const overdue = d < today;
+    const ds = d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    const dateBadge = overdue
+      ? BADGE('Overdue','var(--red-bg)','var(--red-text)')
+      : MONO(ds);
+    const star = f.starred ? '<span style="color:#D4930A;margin-right:4px;">★</span>' : '';
+    const fTickets = (f.tickets||'').split(';').map(t=>t.trim()).filter(Boolean);
+    const fTicketHtml = fTickets.length ? fTickets.map(t=>`<span style="font-family:var(--mono);font-size:11px;font-weight:500;background:var(--surface-2);padding:1px 6px;border-radius:4px;display:inline-block;margin:0 2px;">${esc(t)}</span>`).join('') : '';
+    return `<div style="display:flex;flex-direction:column;padding:8px 16px;border-bottom:1px solid var(--border);font-size:13px;gap:3px;">
+      <div style="display:flex;align-items:center;gap:4px;">${star}<span style="font-weight:500;">${esc(f.customer)}</span><span style="flex:1;"></span><span style="font-size:12px;color:var(--text-2);">${esc(f.writer||'')}</span>&nbsp;&nbsp;${dateBadge}</div>
+      ${fTicketHtml ? `<div style="padding-left:2px;">${fTicketHtml}</div>` : ''}
+    </div>`;
+  }).join('') : EMPTY('No fab work due this week');
+
+  // ── Calendar: time off & events this week ──
+  const timeoffs = load(KEY.timeoff).filter(x => {
+    const start = parseDate(x.startDate); start.setHours(0,0,0,0);
+    const end = parseDate(x.endDate); end.setHours(23,59,59,999);
+    return start <= weekOut && end >= today;
+  });
+  const calEvents = load(KEY.events).filter(x => {
+    const start = parseDate(x.startDate); start.setHours(0,0,0,0);
+    const end = parseDate(x.endDate); end.setHours(23,59,59,999);
+    return start <= weekOut && end >= today;
+  });
+  const allCal = [
+    ...timeoffs.map(x=>({...x, _kind:'timeoff'})),
+    ...calEvents.map(x=>({...x, _kind:'event'})),
+  ].sort((a,b) => parseDate(a.startDate)-parseDate(b.startDate));
+
+  const dashCal = document.getElementById('dash-calendar');
+  if(dashCal) dashCal.innerHTML = allCal.length ? allCal.map(x => {
+    const isEvent = x._kind==='event';
+    const badge = isEvent
+      ? BADGE('Event','var(--green-bg)','var(--green-text)')
+      : BADGE(x.type==='partial'?'Partial':'Out','var(--red-bg)','var(--red-text)');
+    const startD = parseDate(x.startDate); startD.setHours(0,0,0,0);
+    const endD = parseDate(x.endDate); endD.setHours(0,0,0,0);
+    const sameDay = x.startDate === x.endDate;
+    const ds = startD.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    let duration = '';
+    if(!isEvent && !sameDay) {
+      const diffMs = endD - startD;
+      const days = Math.round(diffMs / (1000*60*60*24)) + 1;
+      const endStr = endD.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+      duration = MONO(' – ' + endStr + ' (' + days + 'd)');
+    }
+    return ROW(`${badge}&nbsp;&nbsp;<span style="flex:1;font-weight:500;margin-left:4px;">${esc(x.name)}</span>${MONO(ds)}${duration}`);
+  }).join('') : EMPTY('No time off or events this week');
+
+  // ── To-dos (open only) ──
+  const todos = load(KEY.todos).filter(x=>!x.done);
+  const dashTodos = document.getElementById('dash-todos');
+  if(dashTodos) dashTodos.innerHTML = todos.length ? todos.map(t => {
+    const star = t.starred ? '<span style="color:#D4930A;margin-right:4px;font-size:13px;">★</span>' : '';
+    let dueHtml = '';
+    if(t.due) {
+      const d = parseDate(t.due); d.setHours(0,0,0,0);
+      const isOverdue = d < today;
+      const ds = d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+      dueHtml = MONO(ds);
+      if(isOverdue) dueHtml = `<span style="font-family:var(--mono);font-size:12px;color:var(--red);font-weight:500;">${ds}</span>`;
+    }
+    return ROW(`${star}<span style="flex:1;font-size:13px;">${esc(t.text)}</span>${dueHtml}`);
+  }).join('') : EMPTY('All to-dos complete');
+
+}
+
+// ── Calendar ──
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+function calNav(dir) { calMonth += dir; if(calMonth>11){calMonth=0;calYear++;} if(calMonth<0){calMonth=11;calYear--;} renderCalendar(); }
+function calGoToday() { calYear=new Date().getFullYear(); calMonth=new Date().getMonth(); renderCalendar(); }
+
+function getEventsForDay(y, m, d) {
+  const timeoffs = load(KEY.timeoff).map(e => ({...e, _kind:'timeoff'}));
+  const calEvents = load(KEY.events).map(e => ({...e, _kind:'event'}));
+  const all = [...timeoffs, ...calEvents];
+  const date = new Date(y, m, d); date.setHours(0,0,0,0);
+  return all.filter(e => {
+    const start = parseDate(e.startDate); start.setHours(0,0,0,0);
+    const end = parseDate(e.endDate); end.setHours(0,0,0,0);
+    return date >= start && date <= end;
+  });
+}
+
+function renderCalendar() {
+  document.getElementById('cal-month-label').textContent = MONTHS[calMonth] + ' ' + calYear;
+  const headerEl = document.getElementById('cal-grid-header');
+  headerEl.innerHTML = DAYS.map(d=>`<div class="cal-dow">${d}</div>`).join('');
+
+  const today = new Date(); today.setHours(0,0,0,0);
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+  const daysInPrev = new Date(calYear, calMonth, 0).getDate();
+  const timeoffs = load(KEY.timeoff);
+  const calEvents = load(KEY.events).map(e => ({...e, _kind:'event'}));
+  const allCalItems = [...timeoffs.map(e => ({...e, _kind:'timeoff'})), ...calEvents];
+
+  const cells = [];
+  for(let i=0; i<firstDay; i++) {
+    const d = daysInPrev - firstDay + i + 1;
+    cells.push({day:d, month:calMonth-1, year:calYear, other:true});
+  }
+  for(let d=1; d<=daysInMonth; d++) cells.push({day:d, month:calMonth, year:calYear, other:false});
+  const remaining = 42 - cells.length;
+  for(let d=1; d<=remaining; d++) cells.push({day:d, month:calMonth+1, year:calYear, other:true});
+
+  document.getElementById('cal-grid').innerHTML = cells.map(c => {
+    const cellDate = new Date(c.year, c.month, c.day); cellDate.setHours(0,0,0,0);
+    const isToday = cellDate.getTime() === today.getTime();
+    const events = c.other ? [] : getEventsForDay(c.year, c.month, c.day);
+    const evHtml = events.slice(0,3).map(e => e._kind==='event' ? `<div class="cal-event event" title="${esc(e.name)}${e.notes?' — '+esc(e.notes):''}">${esc(e.name)}</div>` : `<div class="cal-event ${e.type==='full'?'full-day':'partial'}" title="${esc(e.name)}${e.notes?' — '+esc(e.notes):''} ">${esc(e.name)}${e.type==='partial'?' (partial)':''}</div>`).join('');
+    const more = events.length > 3 ? `<div style="font-size:10px;color:var(--text-3);margin-top:1px;">+${events.length-3} more</div>` : '';
+    const clickAttr = (!c.other && events.length > 0) ? `onclick="openDayDetail(${c.year},${c.month+1},${c.day})"` : '';
+    const clickableCls = (!c.other && events.length > 0) ? ' clickable' : '';
+    return `<div class="cal-day${c.other?' other-month':''}${isToday?' today':''}${clickableCls}" ${clickAttr}>
+      <div class="cal-day-num">${c.day}</div>
+      ${evHtml}${more}
+    </div>`;
+  }).join('');
+
+  renderUpcoming();
+}
+
+let editingTimeOffId = null;
+
+function openTimeOffModal(editId) {
+  requirePin(() => {
+    editingTimeOffId = editId || null;
+    const today = new Date().toISOString().split("T")[0];
+    if(editId) {
+      const item = load(KEY.timeoff).find(x=>x.id===editId);
+      if(item) {
+        document.getElementById("to-name").value = item.name;
+        document.getElementById("to-start").value = item.startDate;
+        document.getElementById("to-end").value = item.endDate;
+        document.getElementById("to-type").value = item.type;
+        document.getElementById("to-notes").value = item.notes||"";
+      }
+      document.getElementById("timeoff-modal-title").textContent = "Edit Time Off";
+    } else {
+      document.getElementById("to-name").value="";
+      document.getElementById("to-start").value=today;
+      document.getElementById("to-end").value=today;
+      document.getElementById("to-type").value="full";
+      document.getElementById("to-notes").value="";
+      document.getElementById("timeoff-modal-title").textContent="Add Time Off";
+    }
+    openModal("modal-timeoff");
+    setTimeout(function(){ var el=document.getElementById("to-name"); if(el) el.focus(); }, 80);
+  });
+}
+
+function saveTimeOff() {
+  const name = document.getElementById("to-name").value.trim();
+  const start = document.getElementById("to-start").value;
+  const end = document.getElementById("to-end").value;
+  if(!name || !start || !end) { toast("Please fill in all fields."); return; }
+  const type = document.getElementById("to-type").value;
+  const data = { name, startDate:start, endDate:end, type, notes:document.getElementById("to-notes").value.trim() };
+  const items = load(KEY.timeoff);
+  if(editingTimeOffId) {
+    const i = items.findIndex(x=>x.id===editingTimeOffId);
+    if(i>-1) Object.assign(items[i], data);
+    save(KEY.timeoff, items);
+    closeModal("modal-timeoff");
+    renderCalendar();
+    toast("Time off updated for " + name + ".");
+  } else {
+    items.push({ id:uid(), ...data });
+    save(KEY.timeoff, items);
+    closeModal("modal-timeoff");
+    renderCalendar();
+    toast("Time off added for " + name + ".");
+  }
+}
+
+
+
+function deleteTimeOff(id, fromDay) {
+  requirePin(() => {
+    const all = load(KEY.timeoff).filter(x=>x.id!==id);
+    save(KEY.timeoff, all);
+    renderCalendar();
+    toast("Time off removed.");
+    if(fromDay) {
+      const remaining = getEventsForDay(fromDay.y, fromDay.m-1, fromDay.d);
+      if(remaining.length) openDayDetail(fromDay.y, fromDay.m, fromDay.d);
+      else closeModal("modal-day-detail");
+    } else {
+      closeModal("modal-day-detail");
+    }
+  });
+}
+
+let editingEventId = null;
+
+function openEventModal(editId) {
+  requirePin(() => {
+    editingEventId = editId || null;
+    const today = new Date().toISOString().split('T')[0];
+    if(editId) {
+      const item = load(KEY.events).find(x=>x.id===editId);
+      if(item) {
+        document.getElementById('ev-name').value = item.name;
+        document.getElementById('ev-start').value = item.startDate;
+        document.getElementById('ev-end').value = item.endDate;
+        document.getElementById('ev-notes').value = item.notes||'';
+      }
+      document.getElementById('event-modal-title').textContent = 'Edit Event';
+    } else {
+      document.getElementById('ev-name').value = '';
+      document.getElementById('ev-start').value = today;
+      document.getElementById('ev-end').value = today;
+      document.getElementById('ev-notes').value = '';
+      document.getElementById('event-modal-title').textContent = 'Add Event';
+    }
+    openModal('modal-event');
+    setTimeout(function(){ var el=document.getElementById('ev-name'); if(el) el.focus(); }, 80);
+  });
+}
+
+function saveEvent() {
+  const name = document.getElementById('ev-name').value.trim();
+  const start = document.getElementById('ev-start').value;
+  const end = document.getElementById('ev-end').value;
+  if(!name || !start || !end) { toast('Please fill in event name and dates.'); return; }
+  const data = { name, startDate:start, endDate:end, notes:document.getElementById('ev-notes').value.trim() };
+  const items = load(KEY.events);
+  if(editingEventId) {
+    const i = items.findIndex(x=>x.id===editingEventId);
+    if(i>-1) Object.assign(items[i], data);
+    save(KEY.events, items);
+    closeModal('modal-event');
+    renderCalendar();
+    toast('Event updated.');
+  } else {
+    items.push({ id:uid(), ...data });
+    save(KEY.events, items);
+    closeModal('modal-event');
+    renderCalendar();
+    toast('Event added.');
+  }
+}
+
+function deleteEvent(id, fromDay) {
+  requirePin(() => {
+    const all = load(KEY.events).filter(x=>x.id!==id);
+    save(KEY.events, all);
+    renderCalendar();
+    toast('Event removed.');
+    if(fromDay) {
+      const remaining = getEventsForDay(fromDay.y, fromDay.m-1, fromDay.d);
+      if(remaining.length) openDayDetail(fromDay.y, fromDay.m, fromDay.d);
+      else closeModal('modal-day-detail');
+    } else {
+      closeModal('modal-day-detail');
+    }
+  });
+}
+
+function openDayDetail(y, m, d) {
+  const events = getEventsForDay(y, m-1, d);
+  if(!events.length) return;
+  const dateLabel = new Date(y, m-1, d).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+  document.getElementById('day-detail-title').textContent = dateLabel;
+  document.getElementById('day-detail-body').innerHTML = events.map(item => {
+    const isEvent = item._kind === 'event';
+    const badge = isEvent
+      ? `<span class="badge" style="background:var(--green-bg);color:var(--green-text);margin-top:4px;display:inline-block;">Event</span>`
+      : `<span class="badge ${item.type==='full'?'badge-full':'badge-partial'}" style="margin-top:4px;display:inline-block;">${item.type==='full'?'Full day':'Partial'}</span>`;
+    const editBtn = isEvent
+      ? `<button class="btn-action" onclick="closeModal('modal-day-detail');openEventModal('${item.id}')">Edit</button>`
+      : `<button class="btn-action" onclick="closeModal('modal-day-detail');openTimeOffModal('${item.id}')">Edit</button>`;
+    const removeBtn = isEvent
+      ? `<button class="btn-action btn-delete" onclick="deleteEvent('${item.id}',{y:${y},m:${m},d:${d}})">Remove</button>`
+      : `<button class="btn-action btn-delete" onclick="deleteTimeOff('${item.id}',{y:${y},m:${m},d:${d}})">Remove</button>`;
+    return `<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);">
+      <div>
+        <div style="font-weight:500;font-size:13px;">${esc(item.name)}</div>
+        ${badge}
+        ${item.notes ? `<div style="font-size:12px;color:var(--text-2);margin-top:4px;">${esc(item.notes)}</div>` : ''}
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;">${editBtn}${removeBtn}</div>
+    </div>`;
+  }).join('');
+  // remove last border
+  const body = document.getElementById('day-detail-body');
+  if(body.lastElementChild) body.lastElementChild.style.borderBottom='none';
+  openModal('modal-day-detail');
+}
+
+function renderUpcoming() {
+  const today = new Date(); today.setHours(0,0,0,0);
+
+  // Bucket boundaries
+  const endOfToday = new Date(today); endOfToday.setHours(23,59,59,999);
+  const endOfWeek = new Date(today);
+  endOfWeek.setDate(today.getDate() + (6 - today.getDay())); endOfWeek.setHours(23,59,59,999);
+  const endOfMonth = new Date(today.getFullYear(), today.getMonth()+1, 0); endOfMonth.setHours(23,59,59,999);
+
+  const timeoffItems = load(KEY.timeoff).map(x => ({...x, _kind:'timeoff'}));
+  const eventItems = load(KEY.events).map(x => ({...x, _kind:'event'}));
+  const items = [...timeoffItems, ...eventItems]
+    .filter(x => { const end = parseDate(x.endDate); end.setHours(23,59,59,999); return end >= today; })
+    .sort((a,b) => parseDate(a.startDate)-parseDate(b.startDate));
+
+  const el = document.getElementById('upcoming-list');
+  if(!items.length) { el.innerHTML=`<div style="color:var(--text-3);font-size:13px;padding:1rem 0;">No upcoming events scheduled.</div>`; return; }
+
+  function bucket(item) {
+    const start = parseDate(item.startDate); start.setHours(0,0,0,0);
+    const end   = parseDate(item.endDate);   end.setHours(23,59,59,999);
+    // An item belongs to the earliest bucket it overlaps with
+    if(start <= endOfToday && end >= today) return 'today';
+    if(start <= endOfWeek)  return 'week';
+    if(start <= endOfMonth) return 'month';
+    return 'later';
+  }
+
+  const buckets = { today:[], week:[], month:[], later:[] };
+  items.forEach(item => buckets[bucket(item)].push(item));
+
+  const sections = [
+    { key:'today', label:'Today',      color:'var(--red)',    chipBg:'var(--red-bg)',    chipColor:'var(--red-text)' },
+    { key:'week',  label:'This week',  color:'var(--amber)',  chipBg:'var(--amber-bg)',  chipColor:'var(--amber-text)' },
+    { key:'month', label:'This month', color:'var(--blue)',   chipBg:'var(--blue-bg)',   chipColor:'var(--blue-text)' },
+    { key:'later', label:'Later',      color:'var(--text-3)', chipBg:'var(--surface-2)', chipColor:'var(--text-2)' },
+  ];
+
+  function buildCard(item) {
+    const start = parseDate(item.startDate);
+    const end   = parseDate(item.endDate);
+    const sameDay = item.startDate===item.endDate;
+    const dateStr = sameDay ? fmtDate(start) : `${fmtDate(start)} – ${fmtDate(end)}`;
+    const isEvent = item._kind === 'event';
+    const badge = isEvent
+      ? `<span class="badge" style="background:var(--green-bg);color:var(--green-text);margin-left:8px;">Event</span>`
+      : `<span class="badge ${item.type==='full'?'badge-full':'badge-partial'}" style="margin-left:8px;">${item.type==='full'?'Full day':'Partial'}</span>`;
+    const sub = isEvent ? dateStr : `${dateStr}${item.type==='partial' ? ' · Partial' : ' · Full day'}`;
+    const editFn = isEvent ? `openEventModal('${item.id}')` : `openTimeOffModal('${item.id}')`;
+    const removeFn = isEvent ? `deleteEvent('${item.id}')` : `deleteTimeOff('${item.id}')`;
+    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:6px;">
+      <div>
+        <span style="font-weight:500;font-size:13px;">${esc(item.name)}</span>
+        ${badge}
+        <div style="font-size:12px;color:var(--text-3);margin-top:2px;font-family:var(--mono);">${sub}</div>
+        ${item.notes ? `<div style="font-size:12px;color:var(--text-2);margin-top:3px;">${esc(item.notes)}</div>` : ''}
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-action" onclick="${editFn}">Edit</button>
+        <button class="btn-action btn-delete" onclick="${removeFn}">Remove</button>
+      </div>
+    </div>`;
+  }
+
+  el.innerHTML = sections
+    .filter(s => buckets[s.key].length > 0)
+    .map(s => `
+      <div style="margin-bottom:1.25rem;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:${s.color};white-space:nowrap;">${s.label}</span>
+          <div style="flex:1;height:1px;background:var(--border);"></div>
+          <span style="font-size:11px;color:var(--text-3);font-family:var(--mono);background:${s.chipBg};color:${s.chipColor};padding:1px 8px;border-radius:20px;">${buckets[s.key].length}</span>
+        </div>
+        ${buckets[s.key].map(buildCard).join('')}
+      </div>
+    `).join('');
+}
+
+// ── To-do ──
+function addTodo() {
+  const text = document.getElementById('todo-input').value.trim();
+  if(!text) return;
+  const due = document.getElementById('todo-due').value;
+  const notes = document.getElementById('todo-add-notes').value.trim();
+  const items = load(KEY.todos);
+  items.push({ id:uid(), text, due, notes, starred:false, done:false, createdAt:Date.now() });
+  save(KEY.todos, items);
+  document.getElementById('todo-input').value='';
+  document.getElementById('todo-due').value='';
+  document.getElementById('todo-add-notes').value='';
+  renderTodos(); updateMetrics();
+}
+function toggleTodo(id) {
+  const items = load(KEY.todos);
+  const i = items.findIndex(x=>x.id===id);
+  if(i>-1) items[i].done = !items[i].done;
+  save(KEY.todos, items); renderTodos(); updateMetrics();
+}
+function toggleTodoStar(id) {
+  const items = load(KEY.todos);
+  const i = items.findIndex(x=>x.id===id);
+  if(i>-1) { items[i].starred = !items[i].starred; save(KEY.todos, items); renderTodos(); }
+}
+function deleteTodoItem(id) {
+  confirmDelete('Remove this to-do item?', () => {
+    const items = load(KEY.todos).filter(x=>x.id!==id);
+    save(KEY.todos, items); renderTodos(); updateMetrics();
+  });
+}
+function clearDoneTodos() {
+  confirmDelete('Clear all completed to-dos?', () => {
+    const items = load(KEY.todos).filter(x=>!x.done);
+    save(KEY.todos, items);
+    renderTodos(); updateMetrics();
+    toast('Completed to-dos cleared.');
+  });
+}
+
+function toggleDoneSection() {
+  const sec = document.getElementById('done-section');
+  const btn = document.getElementById('done-toggle');
+  sec.classList.toggle('open');
+  btn.classList.toggle('open');
+}
+function editTodoItem(id) {
+  const items = load(KEY.todos);
+  const item = items.find(x=>x.id===id);
+  if(!item) return;
+  const row = document.getElementById('todo-row-'+id);
+  if(!row) return;
+  row.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:6px;width:100%;">
+      <div style="display:flex;align-items:center;gap:6px;">
+        <input type="checkbox" class="todo-check" ${item.done?'checked':''} onchange="toggleTodo('${id}')">
+        <button onclick="toggleTodoStar('${id}')" style="background:none;border:none;cursor:pointer;padding:0 2px;font-size:15px;color:${item.starred?'#D4930A':'#D0CCC6'};line-height:1;flex-shrink:0;">★</button>
+        <input type="text" id="todo-edit-text-${id}" value="${esc(item.text)}" style="flex:1;height:28px;padding:0 8px;border:1px solid var(--blue);border-radius:var(--radius);font-family:var(--font);font-size:13px;color:var(--text);background:var(--surface);outline:none;">
+        <input type="date" id="todo-edit-due-${id}" value="${item.due||''}" style="height:28px;padding:0 6px;border:1px solid var(--border-strong);border-radius:var(--radius);font-family:var(--font);font-size:12px;color:var(--text);background:var(--surface);">
+        <button onclick="saveTodoEdit('${id}')" style="height:28px;padding:0 10px;background:var(--text);color:white;border:none;border-radius:var(--radius);font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer;">Save</button>
+        <button onclick="renderTodos()" style="height:28px;padding:0 8px;border:1px solid var(--border-strong);border-radius:var(--radius);background:none;font-family:var(--font);font-size:12px;color:var(--text-2);cursor:pointer;">Cancel</button>
+      </div>
+      <textarea id="todo-edit-notes-${id}" placeholder="Add notes…" style="width:100%;min-height:60px;padding:6px 8px;border:1px solid var(--border-strong);border-radius:var(--radius);font-family:var(--font);font-size:12px;color:var(--text);background:var(--surface);resize:vertical;line-height:1.5;margin-left:48px;">${esc(item.notes||'')}</textarea>
+    </div>
+  `;
+  document.getElementById('todo-edit-text-'+id)?.focus();
+  document.getElementById('todo-edit-text-'+id)?.addEventListener('keydown', e => {
+    if(e.key==='Enter') saveTodoEdit(id);
+    if(e.key==='Escape') renderTodos();
+  });
+}
+
+function saveTodoEdit(id) {
+  const text = document.getElementById('todo-edit-text-'+id)?.value.trim();
+  const due = document.getElementById('todo-edit-due-'+id)?.value;
+  const notes = document.getElementById('todo-edit-notes-'+id)?.value.trim();
+  if(!text) return;
+  const items = load(KEY.todos);
+  const i = items.findIndex(x=>x.id===id);
+  if(i>-1) { items[i].text = text; items[i].due = due; items[i].notes = notes; }
+  save(KEY.todos, items);
+  renderTodos();
+}
+
+function renderTodos() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const tomorrow = new Date(today); tomorrow.setDate(today.getDate()+1);
+  const in7days = new Date(today); in7days.setDate(today.getDate()+7); in7days.setHours(23,59,59,999);
+
+  const items = load(KEY.todos);
+  const active = items.filter(x => !x.done);
+  const done = items.filter(x => x.done);
+  document.getElementById('done-count').textContent = done.length;
+
+  function todoBucket(item) {
+    if(!item.due) return 'none';
+    const d = parseDate(item.due); d.setHours(0,0,0,0);
+    if(d < today) return 'overdue';
+    if(d.getTime() === today.getTime()) return 'today';
+    if(d.getTime() === tomorrow.getTime()) return 'tomorrow';
+    if(d <= in7days) return 'week';
+    return 'later';
+  }
+
+  const BUCKETS = [
+    { key:'overdue',  label:'Past due',        color:'var(--red)',    divColor:'var(--red-bg)' },
+    { key:'today',    label:'Due today',        color:'var(--amber)',  divColor:'var(--amber-bg)' },
+    { key:'tomorrow', label:'Due tomorrow',     color:'var(--blue)',   divColor:'var(--blue-bg)' },
+    { key:'week',     label:'Due in 7 days',    color:'var(--green)',  divColor:'var(--green-bg)' },
+    { key:'later',    label:'Due later',        color:'var(--text-3)', divColor:'var(--surface-2)' },
+    { key:'none',     label:'No due date',      color:'var(--text-3)', divColor:'var(--surface-2)' },
+  ];
+
+  // Split starred (priority) out first, rest into date buckets
+  const priority = active.filter(x => x.starred);
+  const nonPriority = active.filter(x => !x.starred);
+
+  const buckets = {};
+  BUCKETS.forEach(b => buckets[b.key] = []);
+  nonPriority.forEach(item => {
+    buckets[todoBucket(item)].push(item);
+  });
+
+  function buildItem(item, showDue) {
+    const starColor = item.starred ? '#D4930A' : '#D0CCC6';
+    const dueStr = item.due ? (() => {
+      const d = parseDate(item.due); d.setHours(0,0,0,0);
+      const isOverdue = d < today;
+      const ds = d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+      return `<span style="font-size:11px;font-family:var(--mono);${isOverdue?'color:var(--red);font-weight:500;':'color:var(--text-3);'}">${ds}</span>`;
+    })() : '';
+    const notesHtml = item.notes ? `<div style="font-size:12px;color:var(--text-2);padding:3px 0 2px 48px;line-height:1.5;">${esc(item.notes)}</div>` : '';
+    return `<div class="todo-item${item.done?' done':''}" id="todo-row-${item.id}" style="flex-wrap:wrap;align-items:center;">
+      <input type="checkbox" class="todo-check" ${item.done?'checked':''} onchange="toggleTodo('${item.id}')">
+      <button onclick="toggleTodoStar('${item.id}')" style="background:none;border:none;cursor:pointer;padding:0 2px;font-size:15px;color:${starColor};line-height:1;flex-shrink:0;">★</button>
+      <span class="todo-text" style="flex:1;">${esc(item.text)}</span>
+      ${dueStr}
+      <button onclick="editTodoItem('${item.id}')" style="background:none;border:none;cursor:pointer;color:var(--text-3);font-size:12px;padding:0 4px;font-family:var(--font);" title="Edit">✎</button>
+      <button class="todo-del" onclick="deleteTodoItem('${item.id}')">✕</button>
+      ${notesHtml ? `<div style="width:100%;">${notesHtml}</div>` : ''}
+    </div>`;
+  }
+
+  function buildDoneItem(item) {
+    return `<div class="todo-item done">
+      <input type="checkbox" class="todo-check" checked onchange="toggleTodo('${item.id}')">
+      <button style="background:none;border:none;padding:0 2px;font-size:15px;color:#D0CCC6;line-height:1;flex-shrink:0;">★</button>
+      <span class="todo-text" style="flex:1;">${esc(item.text)}</span>
+      <button class="todo-del" onclick="deleteTodoItem('${item.id}')">✕</button>
+    </div>`;
+  }
+
+  const list = document.getElementById('todo-list');
+  if(!active.length) {
+    list.innerHTML = `<div class="empty-state" style="padding:1.5rem;"><div class="empty-icon">✓</div>All caught up!</div>`;
+  } else {
+    const sections = [];
+
+    // Priority section first
+    if(priority.length) {
+      sections.push(`<div style="display:flex;align-items:center;gap:10px;margin:8px 0 4px;">
+        <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:#D4930A;white-space:nowrap;">★ Priority</span>
+        <div style="flex:1;height:1px;background:#FDF0D5;"></div>
+        <span style="font-size:11px;color:var(--text-3);font-family:var(--mono);">${priority.length}</span>
+      </div>`);
+      priority.forEach(i => sections.push(buildItem(i, true)));
+    }
+
+    // Date buckets
+    BUCKETS.forEach(def => {
+      const bItems = buckets[def.key];
+      if(!bItems.length) return;
+      sections.push(`<div style="display:flex;align-items:center;gap:10px;margin:8px 0 4px;">
+        <span style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:${def.color};white-space:nowrap;">${def.label}</span>
+        <div style="flex:1;height:1px;background:${def.divColor};"></div>
+        <span style="font-size:11px;color:var(--text-3);font-family:var(--mono);">${bItems.length}</span>
+      </div>`);
+      bItems.forEach(i => sections.push(buildItem(i, true)));
+    });
+
+    list.innerHTML = sections.join('');
+  }
+
+  document.getElementById('done-list').innerHTML = done.map(buildDoneItem).join('');
+}
+document.getElementById('todo-input').addEventListener('keydown', e => { if(e.key==='Enter') addTodo(); });
+document.getElementById('confirm-pin').addEventListener('keydown', e => { if(e.key==='Enter') confirmPinAction(); });
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') {
+    // Close any open modal overlay
+    document.querySelectorAll('.modal-overlay.open').forEach(m => closeModal(m.id));
+    // Close ideas panel if open
+    if(ideasOpen) toggleIdeas();
+  }
+});
+
+// ── Ideas ──
+let ideasOpen = false;
+function toggleIdeas() {
+  ideasOpen = !ideasOpen;
+  document.getElementById('ideas-panel').classList.toggle('open', ideasOpen);
+  document.getElementById('ideas-overlay').style.display = ideasOpen ? 'block' : 'none';
+  document.getElementById('btn-ideas').style.color = ideasOpen ? 'var(--blue)' : 'var(--text-2)';
+  if(ideasOpen) renderIdeas();
+}
+function submitIdea() {
+  const text = document.getElementById('idea-input').value.trim();
+  if(!text) return;
+  const author = document.getElementById('idea-author').value.trim();
+  const ideas = load(KEY.ideas);
+  ideas.unshift({ id:Date.now(), text, author:author||'Anonymous', date:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}), votes:0 });
+  save(KEY.ideas, ideas);
+  document.getElementById('idea-input').value='';
+  renderIdeas(); toast('Idea added!');
+}
+function voteIdea(id) {
+  const ideas = load(KEY.ideas);
+  const idea = ideas.find(x=>x.id===id);
+  if(!idea) return;
+  const voted = load(KEY.ideas_voted);
+  if(voted.includes(id)) { idea.votes=Math.max(0,idea.votes-1); save(KEY.ideas_voted, voted.filter(v=>v!==id)); }
+  else { idea.votes=(idea.votes||0)+1; voted.push(id); save(KEY.ideas_voted, voted); }
+  save(KEY.ideas, ideas); renderIdeas();
+}
+function deleteIdea(id) {
+  confirmDelete('Remove this idea?', () => {
+    save(KEY.ideas, load(KEY.ideas).filter(x=>x.id!==id));
+    renderIdeas();
+  });
+}
+function renderIdeas() {
+  const ideas = load(KEY.ideas);
+  const voted = load(KEY.ideas_voted);
+  const el = document.getElementById('ideas-list');
+  if(!el) return;
+  if(!ideas.length) { el.innerHTML=`<div style="text-align:center;padding:2rem;color:var(--text-3);font-size:13px;">No ideas yet — be the first!</div>`; return; }
+  el.innerHTML = [...ideas].sort((a,b)=>(b.votes||0)-(a.votes||0)).map(idea => {
+    const hv = voted.includes(idea.id);
+    return `<div style="background:var(--surface-2);border-radius:var(--radius-lg);padding:12px 14px;border:1px solid var(--border);">
+      <div style="font-size:13px;color:var(--text);line-height:1.5;margin-bottom:8px;">${esc(idea.text)}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+        <div style="font-size:11px;color:var(--text-3);">${idea.author} · ${idea.date}</div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button onclick="voteIdea(${idea.id})" style="height:26px;padding:0 10px;border:1px solid ${hv?'var(--blue)':'var(--border-strong)'};border-radius:20px;background:${hv?'var(--blue-bg)':'var(--surface)'};color:${hv?'var(--blue)':'var(--text-2)'};font-family:var(--font);font-size:12px;cursor:pointer;display:flex;align-items:center;gap:4px;">👍 ${idea.votes||0}</button>
+          <button onclick="deleteIdea(${idea.id})" style="height:26px;width:26px;border:1px solid var(--border-strong);border-radius:20px;background:none;color:var(--text-3);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;">✕</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Escape helper ──
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// ── Init ──
+// ── Sync status helpers ──
+function setSyncStatus(state, label) {
+  const dot = document.getElementById('sync-dot');
+  const lbl = document.getElementById('sync-label');
+  if(!dot || !lbl) return;
+  dot.className = 'sync-dot ' + state;
+  lbl.textContent = label;
+}
+
+async function manualRefresh() {
+  const btn = document.getElementById('btn-refresh');
+  if(btn) btn.style.opacity = '0.4';
+  setSyncStatus('syncing', 'Refreshing…');
+  try {
+    await loadAll();
+    setSyncStatus('ok', 'Live');
+    // Re-render whichever view is active
+    if(activeView === 'main') renderDashboard();
+    else if(activeView === 'orders') renderOrders();
+    else if(activeView === 'fab') renderFab2();
+    else if(activeView === 'routes') { renderRoutes(); renderCouriers(); }
+    else if(activeView === 'calendar') renderCalendar();
+    else if(activeView === 'todo') renderTodos();
+    toast('Data refreshed.');
+  } catch(e) {
+    setSyncStatus('err', 'Offline');
+    toast('Could not reach database.');
+  }
+  if(btn) btn.style.opacity = '';
+}
+
+// ── Init: load from Supabase then boot ──
+(async function() {
+  // Show loading indicator
+  document.body.insertAdjacentHTML('beforeend', '<div id="sb-loading" style="position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999;font-family:var(--font);color:var(--text-2);font-size:14px;flex-direction:column;gap:12px;"><div style="font-size:24px;">🚚</div><div>Loading warehouse data…</div></div>');
+  setSyncStatus('syncing', 'Connecting…');
+  try {
+    await loadAll();
+    setSyncStatus('ok', 'Live');
+  } catch(e) {
+    console.error('Failed to load from Supabase', e);
+    setSyncStatus('err', 'Offline');
+  }
+  document.getElementById('sb-loading')?.remove();
+  showView('main');
+
+  // Poll for updates every 15 seconds so the TV stays fresh
+  setInterval(async function() {
+    try {
+      await loadAll();
+      setSyncStatus('ok', 'Live');
+      if(activeView === 'main') renderDashboard();
+      else if(activeView === 'orders') renderOrders();
+      else if(activeView === 'fab') renderFab2();
+      else if(activeView === 'routes') { renderRoutes(); renderCouriers(); }
+      else if(activeView === 'calendar') renderCalendar();
+      else if(activeView === 'todo') renderTodos();
+    } catch(e) { setSyncStatus('err', 'Offline'); console.warn('Poll failed', e); }
+  }, 15000);
+})();
+</script>
+</body>
+</html>
